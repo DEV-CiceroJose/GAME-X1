@@ -39,3 +39,11 @@ table{width:100%;border-collapse:collapse;font-size:20px}th{font-weight:500;colo
 #setas{left:50%;top:50%}#setas i{position:absolute;width:70px;height:12px;left:-35px;top:-6px;border-radius:50% 50% 0 0;background:var(--vm)}
 #luneta{inset:0;opacity:0;background:linear-gradient(#000,#000) 50% 50%/2px 100% no-repeat,linear-gradient(#000,#000) 50% 50%/100% 2px no-repeat,radial-gradient(circle at center,transparent 38vh,#000 38.4vh)}
 @media(max-width:800px){#cartas div{width:auto;font-size:18px;padding:8px}#cartas small{display:none}#feed{top:80px}}
+#jeito,#entrar{display:flex;gap:8px}#jeito button{text-align:center}
+.acoes,#sala{display:grid;gap:8px}#sala,.so-online,.online .so-bots,.emsala .grupo,.emsala .so-online,.emsala #jeito,.emsala .teclas,.emsala>h1,.emsala>.sub{display:none!important}
+.online:not(.emsala) .so-online{display:grid!important}.emsala #sala{display:grid!important}
+.campo{gap:4px;color:var(--apagado);font-weight:700}input:not([type=range]){font:700 20px/1.1 Barlow,sans-serif;color:var(--creme);background:#0f1a1e;border:2px solid #365058;border-radius:4px;padding:9px 12px;width:100%;min-width:0;user-select:text}input::placeholder{color:#8fa09d}
+#codigo{text-transform:uppercase;letter-spacing:.12em}#recado{min-height:24px;font-weight:700;color:var(--am);overflow-wrap:anywhere;user-select:text}
+#times{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}#times h2.t0{color:var(--am)}#times h2.t1{color:#ff7d6e}#times p{background:#2a3e44;border-radius:4px;padding:10px 12px;margin-bottom:6px;font-weight:700}#times .vaga{background:none;outline:2px dashed #365058;outline-offset:-2px;color:var(--apagado)}
+#sala button{text-align:center}#ping{left:18px;top:16px;font-size:16px;color:#e6e0d0}
+#salaTitulo{font-size:52px;line-height:1.05}#salaInfo{margin-top:6px}

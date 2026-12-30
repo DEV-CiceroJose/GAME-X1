@@ -1,1 +1,15 @@
-{ "name":"duelo", "private":true, "type":"module", "scripts":{ "start":"node servidor.js", "test":"node testes/recarga.js && node testes/deitar.js && node testes/simular.js" } }
+{
+  "name": "brecha",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node testes/recarga.js && node testes/deitar.js && node testes/online.js && node testes/revanche.js && node testes/simular.js"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

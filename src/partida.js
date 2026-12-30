@@ -7,17 +7,19 @@ import { Bot } from './bot.js';
 export const RAIO = 0.3, DEITADO = 0.52;
 export const quantoDeita = j => Math.max(0, Math.min(1, (1.15-j.alt)/(1.15-DEITADO))); // 0 em pé, 1 deitado
 export const frente = (yaw, pitch) => { const c = Math.cos(pitch); return { x:-Math.sin(yaw)*c, y:Math.sin(pitch), z:-Math.cos(yaw)*c }; };
+// sorteio com semente: servidor e cliente espalham as balas exatamente igual
+export const semear = s => { s = Math.imul(s ^ 0x9e3779b9, 0x85ebca6b) >>> 0; return () => { s = (s+0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t+Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; };
 const sortear = l => l[Math.floor(Math.random()*l.length)];
 
 export class Partida {
-  constructor({ mapa = 'casa', porTime = 1, dificuldade = 'normal', primaria = 'rifle', avisar = () => {} }) {
+  constructor({ mapa = 'casa', porTime = 1, dificuldade = 'normal', primaria = 'rifle', avisar = () => {}, elenco = null }) {
     this.mundo = new Mundo(MAPAS[mapa]); this.mapaId = mapa; this.porTime = porTime; this.avisar = avisar;
     this.placar = [0, 0]; this.rodada = 0; this.tempoTotal = 0; this.jogadores = []; this.comeco = Math.random() < 0.5 ? 0 : 1;
     const nomes = [...NOMES].sort(() => Math.random()-0.5);
     for (let t = 0; t < 2; t++) for (let i = 0; i < porTime; i++) {
-      const humano = !t && !i, j = { id:this.jogadores.length, time:t, vaga:i, humano, piloto:!humano, nome:humano ? 'Você' : nomes.pop(), primaria, ordem:{},
+      const vindo = elenco && elenco[t*porTime+i], humano = elenco ? !!vindo?.humano : !t && !i, j = { id:this.jogadores.length, time:t, vaga:i, humano, piloto:!humano, nome:vindo?.nome || (humano ? 'Você' : nomes.pop()), primaria, ordem:{},
         stats:{ abates:0, mortes:0, dano:0, tiros:0, acertos:0, cabecas:0 } };
-      this.jogadores.push(j); j.bot = new Bot(this, j, DIFICULDADES[t ? dificuldade : 'normal']);
+      this.jogadores.push(j); j.bot = new Bot(this, j, DIFICULDADES[t || elenco ? dificuldade : 'normal']);
     }
     this.eu = this.jogadores[0]; this.novaRodada();
   }
@@ -34,6 +36,7 @@ export class Partida {
     }
     this.avisar('preparo', {});
   }
+  get comando() { return this.eu.ordem; }
   encher(j) { j.pentes = [ARMAS[j.primaria].pente, ARMAS.pistola.pente, 0]; }
   armaId(j) { return j.slot === 0 ? j.primaria : j.slot === 1 ? 'pistola' : 'faca'; }
   arma(j) { return ARMAS[this.armaId(j)]; }
@@ -48,7 +51,7 @@ export class Partida {
   atualizar(dt) {
     if (this.fase === 'final') return;
     this.tempoTotal += dt; this.relogio -= dt;
-    for (const j of this.jogadores) if (j.vivo) { if (j.piloto) j.bot.pensar(dt); this.mexer(j, dt); if (this.fase === 'jogo') this.usarArma(j, dt); }
+    for (const j of this.jogadores) if (j.fila) this.consumir(j, dt); else if (j.vivo) { if (j.piloto) j.bot.pensar(dt); this.mexer(j, dt); if (this.fase === 'jogo') this.usarArma(j, dt); }
     this.moverGranadas(dt); this.cuidarCargas(dt);
     if (this.fase === 'preparo' && this.relogio <= 0) { this.fase = 'jogo'; this.relogio = R.rodada; this.avisar('valendo', {}); }
     else if (this.fase === 'jogo') {
@@ -59,6 +62,26 @@ export class Partida {
       if (Math.max(...this.placar) >= R.vitorias) { this.fase = 'final'; this.avisar('final', { venceu:this.placar[0] > this.placar[1] }); } else this.novaRodada();
     }
   }
+  // ---- jogador online: os comandos chegam numerados e cada um vale 1/60 s ----
+  consumir(j, dt) {
+    j.credito = Math.min(15, j.credito+1.02); j.semComando++; // o crédito impede correr mais rápido mandando comandos demais
+    let n = 0; const max = j.fila.length > 3 ? 3 : 1;
+    while (j.fila.length && j.credito >= 1 && n < max) { this.aplicar(j, j.fila.shift(), dt); j.credito--; j.semComando = 0; n++; }
+    if (j.semComando > 15) this.aplicar(j, { s:j.ack, wx:0, wz:0, yaw:j.yaw, pitch:j.pitch, slot:j.slot, inclinar:0, agachar:j.ordem.agachar, deitar:j.ordem.deitar }, dt); // conexão caiu: fica parado
+  }
+  aplicar(j, c, dt) {
+    const o = j.ordem; o.wx = c.wx; o.wz = c.wz; o.pular = !!c.pular; o.correr = !!c.correr; o.agachar = !!c.agachar; o.deitar = !!c.deitar; o.atirar = !!c.atirar; o.mirar = !!c.mirar; o.inclinar = c.inclinar; o.slot = c.slot;
+    o.recarregar = !!(o.recarregar || c.recarregar); o.granada = !!c.granada; o.carga = !!c.carga;
+    j.yaw = c.yaw; j.pitch = c.pitch; j.semente = c.s; j.tv = c.tv; j.ack = c.s;
+    if (j.vivo) { this.mexer(j, dt); if (this.fase === 'jogo') this.usarArma(j, dt); }
+  }
+  // pontos que a versão do cliente troca (lá, só o servidor decide dano e destruição)
+  criarGranada(g) { this.granadas.push(g); }
+  criarCarga(c) { this.cargas.push(c); }
+  furarParede(p, dano) { return this.mundo.danificar(p, dano); }
+  facada(f, p, dano) { return this.mundo.estourar(f.x, f.y, f.z, p.tipo === 'tabua' ? 1.05 : 0.45, dano, p.tipo); }
+  alvoVisto(e) { return e; }
+
   encerrar(time, motivo) { this.placar[time]++; this.fase = 'fim'; this.relogio = R.fim; this.avisar('fimRodada', { time, motivo }); }
 
   mexer(j, dt) {
@@ -98,10 +121,10 @@ export class Partida {
     if (!j.espera) o.recarregar = false; // R apertado entre dois tiros fica guardado
     if (o.granada && j.granadas > 0) {
       j.granadas--; const f = frente(j.yaw, j.pitch+0.1), e = this.olhos(j), s = 13;
-      this.granadas.push({ dono:j, x:e.x, y:e.y, z:e.z, vx:f.x*s+j.vx*0.4, vy:f.y*s+1, vz:f.z*s+j.vz*0.4, t:1.6 }); this.avisar('lancou', { j });
+      this.criarGranada({ id:this.proxId = (this.proxId || 0)+1, dono:j, x:e.x, y:e.y, z:e.z, vx:f.x*s+j.vx*0.4, vy:f.y*s+1, vz:f.z*s+j.vz*0.4, t:1.6 }); this.avisar('lancou', { j });
     }
     if (o.carga && j.cargas > 0) {
-      const c = this.alvoCarga(j); if (c) { j.cargas--; this.cargas.push({ ...c, dono:j, t:R.cargaTempo, bipe:0 }); this.avisar('colocou', { j }); }
+      const c = this.alvoCarga(j); if (c) { j.cargas--; this.criarCarga({ id:this.proxId = (this.proxId || 0)+1, ...c, dono:j, t:R.cargaTempo, bipe:0 }); this.avisar('colocou', { j }); }
     }
     o.granada = o.carga = false;
     if (!o.atirar || !(a.auto || j.soltou) || j.espera || j.recarga || (a.pente && !j.pentes[j.slot])) return;
@@ -113,20 +136,20 @@ export class Partida {
   }
   disparar(j, a) {
     if (a.pente) j.pentes[j.slot]--; j.stats.tiros++;
-    const sp = this.espalhamento(j), o = this.olhos(j), danos = new Map(), rastros = [], caidos = []; let cabeca = false;
+    const sp = this.espalhamento(j), o = this.olhos(j), danos = new Map(), rastros = [], caidos = [], sorte = j.semente ? semear(j.semente) : Math.random; let cabeca = false;
     for (let b = 0; b < a.balas; b++) {
-      const r = Math.sqrt(Math.random())*sp, an = Math.random()*Math.PI*2, d = frente(j.yaw+Math.cos(an)*r, j.pitch+j.coice+Math.sin(an)*r);
+      const r = Math.sqrt(sorte())*sp, an = sorte()*Math.PI*2, d = frente(j.yaw+Math.cos(an)*r, j.pitch+j.coice+Math.sin(an)*r);
       const moles = [], w = this.mundo.raio(o.x, o.y, o.z, d.x, d.y, d.z, a.corpo || 90, moles); let t = w.t, alvo = null, cab = false;
       for (const e of this.jogadores) if (e.vivo && e.time !== j.time) {
-        const c = this.caixas(e, a.corpo ? 0.3 : 0), hc = raioCaixa(o.x, o.y, o.z, d.x, d.y, d.z, c.cabeca), hs = c.corpo.map(k => raioCaixa(o.x, o.y, o.z, d.x, d.y, d.z, k));
+        const c = this.caixas(this.alvoVisto(e, j), a.corpo ? 0.3 : 0), hc = raioCaixa(o.x, o.y, o.z, d.x, d.y, d.z, c.cabeca), hs = c.corpo.map(k => raioCaixa(o.x, o.y, o.z, d.x, d.y, d.z, k));
         for (const hb of hs) if (hb >= 0 && hb < t) { t = hb; alvo = e; cab = false; } if (hc >= 0 && hc < t) { t = hc; alvo = e; cab = true; }
       }
       let forca = 1; const furos = [];
       for (const m of moles) { // gesso e tábua não param a bala, só enfraquecem
         if (m.t > t) break;
         furos.push({ x:o.x+d.x*m.t, y:o.y+d.y*m.t, z:o.z+d.z*m.t, n:m.n, painel:m.painel });
-        if (a.corpo) { const f = furos[0]; caidos.push(...this.mundo.estourar(f.x, f.y, f.z, m.painel.tipo === 'tabua' ? 1.05 : 0.45, a.parede, m.painel.tipo)); t = m.t; alvo = null; break; }
-        forca *= m.painel.tipo === 'tabua' ? 0.8 : 0.6; caidos.push(...this.mundo.danificar(m.painel, a.parede));
+        if (a.corpo) { const f = furos[0]; caidos.push(...this.facada(f, m.painel, a.parede)); t = m.t; alvo = null; break; }
+        forca *= m.painel.tipo === 'tabua' ? 0.8 : 0.6; caidos.push(...this.furarParede(m.painel, a.parede));
       }
       if (alvo) { const q = Math.min(1, Math.max(0, (t-a.perto)/(a.longe-a.perto))); danos.set(alvo, (danos.get(alvo) || 0)+a.dano*forca*(1-(1-a.min)*q)*(cab ? a.cabeca : 1)); cabeca = cabeca || cab; }
       rastros.push({ x:o.x+d.x*t, y:o.y+d.y*t, z:o.z+d.z*t, n:alvo || t < w.t ? null : w.n, tipo:w.tipo, alvo:!!alvo, furos });

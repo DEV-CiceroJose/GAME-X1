@@ -1,7 +1,7 @@
 import { Partida } from '../src/partida.js';
 let mal = 0; const ok = (n, c) => { console.log(c ? 'ok    ' : 'FALHOU', n); if (!c) mal++; };
 const p = new Partida({}), [e, b] = p.jogadores, roda = n => { for (let i = 0; i < n; i++) p.atualizar(1/60); };
-b.piloto = false; p.relogio = 0; roda(1); const o = e.ordem; const zera = () => { Object.assign(e, { x:-5, z:12, y:0, vx:0, vz:0, yaw:0, pitch:0 }); Object.assign(b, { x:-5, z:16, y:0, yaw:0, vida:100, vivo:true }); };
+b.piloto = false; b.primaria = 'rifle'; p.encher(b); p.relogio = 0; roda(1); const o = e.ordem; const zera = () => { Object.assign(e, { x:-5, z:12, y:0, vx:0, vz:0, yaw:0, pitch:0 }); Object.assign(b, { x:-5, z:16, y:0, yaw:0, vida:100, vivo:true }); };
 zera(); o.deitar = true; roda(60); ok('fica com 0,52 m', Math.abs(e.alt-0.52) < 0.02);
 o.wz = -1; const z = e.z; roda(60); ok('rasteja devagar', z-e.z > 0.8 && z-e.z < 2); o.wz = 0; roda(20); zera(); roda(30);
 const atira = (y, pitch) => { b.vida = 100; const v = b.alt; b.pitch = pitch; b.yaw = 0; b.x = -5; b.coice = 0; b.vx = b.vz = 0; const antes = e.vida = 100; const esp = p.espalhamento; p.espalhamento = () => 0; p.disparar(b, p.arma(b)); p.espalhamento = esp; return antes-e.vida; };

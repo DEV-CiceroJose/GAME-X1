@@ -36,7 +36,7 @@ export function fazerArma(id) {
 
 // ---------- personagem de blocos ----------
 class Boneco {
-  constructor(cena, j) {
+  constructor(cena, j, eu) {
     this.g = new T.Group(); cena.add(this.g); this.j = j; const c = COR.time[j.time], r = COR.roupa[j.time], pele = ['#c98d63', '#8a5a3b', '#e6b58c', '#6d452d'][j.id%4];
     this.pernas = [-1, 1].map(s => { const p = new T.Group(); p.position.set(s*.16, .7, 0); bloco(p, .28, .7, .3, 0, -.35, 0, r); bloco(p, .29, .12, .36, 0, -.64, -.03, '#22282a'); this.g.add(p); return p; });
     this.tronco = new T.Group(); this.tronco.position.y = .7; this.g.add(this.tronco);
@@ -45,7 +45,7 @@ class Boneco {
     this.bracos = new T.Group(); this.bracos.position.set(0, .54, 0); this.tronco.add(this.bracos);
     const b1 = bloco(this.bracos, .17, .17, .55, .3, -.06, -.24, c), b2 = bloco(this.bracos, .17, .17, .62, -.17, -.08, -.3, c); b1.rotation.y = .18; b2.rotation.y = -.55;
     this.mao = new T.Group(); this.mao.position.set(.18, .02, -.52); this.mao.scale.setScalar(1.25); this.bracos.add(this.mao); this.armaId = null; this.t = 0; this.queda = 0;
-    if (j.time === 0 && !j.humano) { const t = textura(256, 64, (q, w) => { q.font = '700 44px Barlow'; q.textAlign = 'center'; q.lineWidth = 7; q.strokeStyle = '#17262b'; q.strokeText(j.nome, w/2, 46); q.fillStyle = COR.time[0]; q.fillText(j.nome, w/2, 46); }, false); this.nome = new T.Sprite(new T.SpriteMaterial({ map:t, depthTest:false, transparent:true })); this.nome.scale.set(1.2, .3, 1); this.nome.position.y = 2.25; this.g.add(this.nome); }
+    if (j.time === eu.time && j !== eu) { const t = textura(256, 64, (q, w) => { q.font = '700 44px Barlow'; q.textAlign = 'center'; q.lineWidth = 7; q.strokeStyle = '#17262b'; q.strokeText(j.nome, w/2, 46); q.fillStyle = COR.time[j.time]; q.fillText(j.nome, w/2, 46); }, false); this.nome = new T.Sprite(new T.SpriteMaterial({ map:t, depthTest:false, transparent:true })); this.nome.scale.set(1.2, .3, 1); this.nome.position.y = 2.25; this.g.add(this.nome); }
   }
   atualizar(p, dt, esconder) {
     const j = this.j; this.g.visible = !esconder; const id = p.armaId(j);
@@ -88,7 +88,7 @@ export class Visual {
     this.rastros = Array.from({ length:36 }, () => { const q = new T.Mesh(new T.BoxGeometry(.018, .018, 1), new T.MeshBasicMaterial({ color:'#ffe7a3', transparent:true, depthWrite:false })); q.visible = false; c.add(q); return { q, t:0 }; }); this.ri = 0;
     this.bolas = Array.from({ length:5 }, () => { const q = new T.Mesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color:'#ffcf70', transparent:true, depthWrite:false })); q.visible = false; c.add(q); return { q, t:0, r:1 }; }); this.bi = 0;
     this.luz = new T.PointLight('#ffc56b', 0, 9, 1.6); c.add(this.luz);
-    this.bonecos = p.jogadores.map(j => new Boneco(c, j)); this.objetos = new Map(); this.maoId = null;
+    this.bonecos = p.jogadores.map(j => new Boneco(c, j, p.eu)); this.objetos = new Map(); this.maoId = null;
   }
   peca(g, t) {
     if (g.tipo === 'limite' || g.paineis) return; const l = g.x1-g.x0, h = g.y1-g.y0, q = g.z1-g.z0, x = (g.x0+g.x1)/2, y = (g.y0+g.y1)/2, z = (g.z0+g.z1)/2, f = this.fixos, B = (...a) => bloco(f, ...a);
