@@ -19,7 +19,9 @@ No menu, em **Online**: *Partida rápida* junta quem estiver procurando. *Criar 
 - `src/dados.js`: dano, vida, tempo de rodada, dificuldade dos bots
 - `src/mapas.js`: paredes, portas, móveis e pontos de início
 - `src/partida.js`, `src/mundo.js`, `src/bot.js`: regras, destruição e bots (rodam no navegador e no servidor)
-- `src/visual.js`, `src/som.js`, `src/main.js`: gráficos, som, controles, menu e HUD
+- `src/visual.js`: cena, luz, efeitos e câmera. `src/modelos.js`: armas, mãos, soldados e móveis
+- `src/materiais.js`, `src/texturas.js`: tijolo, madeira, grama e céu, calculados em segundo plano (nenhuma imagem é baixada). Celular e PC fraco usam uma versão mais leve
+- `src/som.js`, `src/main.js`: som, controles, menu e HUD
 - `src/toque.js`: alavanca, mira e botões do celular
 - `salas.js`: salas e partidas online. O servidor decide movimento, dano e destruição
 - `src/rede.js`, `src/protocolo.js`: previsão do próprio movimento, suavização dos outros e formato das mensagens

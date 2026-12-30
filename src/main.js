@@ -122,7 +122,7 @@ function hud(dt) {
   $('#cartas').hidden = p.fase !== 'preparo'; $('#cartas').style.display = p.fase === 'preparo' ? '' : 'none';
   let dica = '', podeCarga = false, querFaca = false; if (!p.eu.vivo && j !== p.eu) dica = `Assistindo ${j.nome}`; else if (p.eu.vivo && p.fase === 'jogo') { const e = p.olhos(j), y = Math.cos(j.pitch), h = p.mundo.raio(e.x, e.y, e.z, -Math.sin(j.yaw)*y, Math.sin(j.pitch), -Math.cos(j.yaw)*y, 1.9); querFaca = h.painel?.tipo === 'tabua' && j.slot !== 2; podeCarga = h.painel?.tipo === 'gesso' && j.cargas > 0; const perto = p.cargas.some(c => (!c.dono || c.dono === j || c.dono.time !== j.time) && Math.hypot(c.x-j.x, c.z-j.z) < REGRAS.cargaRaio+0.3); dica = perto ? 'Carga armada, afaste-se' : querFaca ? T ? 'Use a Faca nas tábuas' : '3 para usar a faca nas tábuas' : podeCarga ? T ? 'Toque em Carga para abrir a parede' : 'F para colocar a carga' : ''; } por('#dica', dica);
   if (toque.ativo) pintarToque({ preparo:p.fase === 'preparo', agachado, deitado, slot, primaria:ARMAS[j.primaria].nome, cargas:j.cargas, granadas:j.granadas, zoom:a.zoom < 1, pente:a.pente, podeCarga, querFaca });
-  const lun = p.armaId(j) === 'sniper' && j.mira > 0.7 && j.vivo; $('#luneta').style.opacity = lun ? 1 : 0; const mm = $('#mirinha'), r = 3+p.espalhamento(j)*innerHeight/2/Math.tan(vis.cam.fov*Math.PI/360); mm.style.opacity = !j.vivo || lun || j.correndo ? 0 : j.mira > 0.6 && a.pente ? 0.55 : 1;
+  const mm = $('#mirinha'), r = 3+p.espalhamento(j)*innerHeight/2/Math.tan(vis.cam.fov*Math.PI/360); mm.style.opacity = !j.vivo || j.correndo || a.pente && j.mira > 0.35 ? 0 : 1; // mirando, quem manda é a mira da arma
   const I = mm.children; I[0].style.transform = `translate(-1px,${-r-8}px)`; I[1].style.transform = `translate(-1px,${r}px)`; I[2].style.transform = `translate(${-r-5}px,-4px) rotate(90deg)`; I[3].style.transform = `translate(${r+3}px,-4px) rotate(90deg)`;
   acertoT = Math.max(0, acertoT-dt); $('#acerto').style.opacity = Math.min(1, acertoT*8); feridoT = Math.max(0, feridoT-dt*1.3); $('#ferido').style.opacity = feridoT*0.8+(p.eu.vivo && p.eu.vida <= 35 ? 0.25 : 0); avisoT -= dt; $('#aviso').style.opacity = avisoT > 0 ? 1 : 0;
   while (setas.length && setas[0].t <= 0) setas.shift(); $('#setas').innerHTML = setas.map(q => { q.t -= dt; const g = j.yaw-Math.atan2(j.x-q.de.x, j.z-q.de.z); return `<i style="transform:rotate(${g}rad) translateY(-130px);opacity:${Math.min(1, q.t*1.5)}"></i>`; }).join('');
@@ -181,4 +181,8 @@ function laco(agora) {
   if (modo === 'jogo' && real < 0.2) { lento = lento*0.98+real*0.02; if (++quadros > 180 && lento > 1/42) { quadros = 0; vis.aliviar(); } } // aparelho lento: baixa a resolução e depois tira as sombras
 }
 irMenu(); document.fonts?.ready.then(() => { if (modo === 'menu') criar(); }); requestAnimationFrame(laco);
-window.brecha = { get p() { return p; }, get modo() { return modo; }, vis, cfg, toque, comecar, irMenu, passo, desenhar }; // para testes
+// pinça no touchpad ou na tela ampliava a página e cortava menu e HUD: bloqueia, e desfaz se já estiver ampliada
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive:false }); addEventListener('gesturestart', e => e.preventDefault());
+export function encaixar(v) { const b = document.body.style; if (v.scale > 1.01) { b.transformOrigin = '0 0'; b.transform = `translate(${v.offsetLeft}px,${v.offsetTop}px) scale(${1/v.scale})`; } else b.transform = ''; }
+if (window.visualViewport) { for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => encaixar(visualViewport)); encaixar(visualViewport); }
+window.brecha = { encaixar, get p() { return p; }, get modo() { return modo; }, vis, cfg, toque, comecar, irMenu, passo, desenhar }; // para testes
