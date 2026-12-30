@@ -3,6 +3,7 @@ let ctx, mestre, ruido, vol = 0.6; const ouvido = { x:0, y:0, z:0, yaw:0 };
 export function ligar() { if (ctx) { ctx.resume(); return; } try { ctx = new AudioContext(); } catch { return; }
   mestre = ctx.createGain(); mestre.gain.value = vol; const c = ctx.createDynamicsCompressor(); mestre.connect(c).connect(ctx.destination);
   ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; }
+export const acordar = () => { if (ctx && ctx.state !== 'running') ctx.resume(); }; // o celular suspende o som ao trocar de aplicativo
 export function volume(v) { vol = v; if (mestre) mestre.gain.value = v; }
 export function ouvinte(x, y, z, yaw) { Object.assign(ouvido, { x, y, z, yaw }); }
 function saida(pos, ganho, alcance = 30) {

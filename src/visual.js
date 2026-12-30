@@ -60,20 +60,22 @@ class Boneco {
 }
 
 export class Visual {
-  constructor(tela) {
-    this.r = new T.WebGLRenderer({ canvas:tela, antialias:true, powerPreference:'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap; this.r.autoClear = false;
-    this.qualidade = Math.min(devicePixelRatio, 1.75); this.cam = new T.PerspectiveCamera(80, 1, .05, 160); this.cam.rotation.order = 'YXZ'; this.fov = 80; this.tremor = 0;
+  constructor(tela, leve = false) {
+    this.leve = leve; this.sombras = true; // leve: celular e tablet
+    this.r = new T.WebGLRenderer({ canvas:tela, antialias:!leve || devicePixelRatio < 2, powerPreference:'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = leve ? T.PCFShadowMap : T.PCFSoftShadowMap; this.r.autoClear = false;
+    this.qualidade = Math.min(devicePixelRatio, leve ? 1.4 : 1.75); this.cam = new T.PerspectiveCamera(80, 1, .05, 160); this.cam.rotation.order = 'YXZ'; this.fov = 80; this.tremor = 0;
     // mundo da arma em primeira pessoa
     this.cenaMao = new T.Scene(); this.camMao = new T.PerspectiveCamera(55, 1, .01, 10); this.cenaMao.add(new T.HemisphereLight('#ffffff', '#8d8272', 2.2)); const l = new T.DirectionalLight('#fff', 1.8); l.position.set(1, 2, 1); this.cenaMao.add(l);
     this.mao = new T.Group(); this.cenaMao.add(this.mao); this.clarao = new T.Mesh(new T.PlaneGeometry(.22, .22), new T.MeshBasicMaterial({ map:textura(64, 64, (g, w) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.3, '#ffd76a'); q.addColorStop(1, 'rgba(255,150,30,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }, false), transparent:true, blending:T.AdditiveBlending, depthWrite:false })); this.cenaMao.add(this.clarao); this.claraoT = 0; this.bob = 0; this.swayX = this.swayY = 0; this.chute = 0; this.trocaT = 0;
-    this.redimensionar(); addEventListener('resize', () => this.redimensionar());
+    this.redimensionar(); addEventListener('resize', () => this.redimensionar()); addEventListener('orientationchange', () => setTimeout(() => this.redimensionar(), 350));
   }
+  aliviar() { if (this.qualidade > 0.75) { this.qualidade *= 0.8; this.redimensionar(); } else if (this.leve && this.sombras) { this.sombras = false; this.sol.castShadow = false; } }
   redimensionar() { this.r.setPixelRatio(this.qualidade); this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = this.camMao.aspect = innerWidth/innerHeight; this.cam.updateProjectionMatrix(); this.camMao.updateProjectionMatrix(); }
 
   montar(p) {
     if (this.cena) this.cena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
     this.p = p; const m = p.mundo.mapa, c = this.cena = new T.Scene(), t = m.tema; c.background = new T.Color(t.ceu); c.fog = new T.Fog(t.ceu, 42, 105);
-    c.add(new T.HemisphereLight('#ffffff', '#b8ab94', 2.3)); const sol = this.sol = new T.DirectionalLight('#fff1d2', 2.3); sol.position.set(13, 24, 17); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left:-28, right:28, top:28, bottom:-28, near:2, far:70 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03; c.add(sol);
+    c.add(new T.HemisphereLight('#ffffff', '#b8ab94', 2.3)); const sol = this.sol = new T.DirectionalLight('#fff1d2', 2.3); sol.position.set(13, 24, 17); sol.castShadow = this.sombras; sol.shadow.mapSize.setScalar(this.leve ? 1024 : 2048); Object.assign(sol.shadow.camera, { left:-28, right:28, top:28, bottom:-28, near:2, far:70 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03; c.add(sol);
     const chao = new T.Mesh(new T.PlaneGeometry(160, 160), mat('#ffffff', t.chao).clone()); chao.material.map = chao.material.map.clone(); chao.material.map.repeat.set(80, 80); chao.rotation.x = -Math.PI/2; chao.receiveShadow = true; c.add(chao);
     const [x0, z0, x1, z1] = m.predio; const piso = bloco(c, x1-x0, .04, z1-z0, (x0+x1)/2, 0, (z0+z1)/2, t.piso, t.chao === 'grama' ? 'madeira' : 'liso'); piso.castShadow = false;
     this.fixos = new T.Group(); c.add(this.fixos); this.paredes = new T.Group(); c.add(this.paredes);

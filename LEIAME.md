@@ -12,12 +12,15 @@ Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
 
 No menu, em **Online**: *Partida rápida* junta quem estiver procurando. *Criar sala* gera um código de 4 letras para os amigos, e bots podem ocupar as vagas. Quem cair tem o lugar guardado por um bot e volta sozinho.
 
+**No celular ou tablet:** abra o mesmo endereço no navegador, com a tela deitada. Os botões aparecem sozinhos, e dá para jogar na mesma sala de quem está no PC. No iPhone, *Compartilhar > Adicionar à Tela de Início* deixa em tela cheia.
+
 ## Código
 
 - `src/dados.js`: dano, vida, tempo de rodada, dificuldade dos bots
 - `src/mapas.js`: paredes, portas, móveis e pontos de início
 - `src/partida.js`, `src/mundo.js`, `src/bot.js`: regras, destruição e bots (rodam no navegador e no servidor)
 - `src/visual.js`, `src/som.js`, `src/main.js`: gráficos, som, controles, menu e HUD
+- `src/toque.js`: alavanca, mira e botões do celular
 - `salas.js`: salas e partidas online. O servidor decide movimento, dano e destruição
 - `src/rede.js`, `src/protocolo.js`: previsão do próprio movimento, suavização dos outros e formato das mensagens
 

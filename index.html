@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brecha</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17262b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Brecha</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
 <body>
@@ -10,6 +10,13 @@
   <div id="feed"></div><div id="ping"></div>
   <div id="mirinha"><i></i><i></i><i></i><i></i><u></u></div><div id="acerto"></div>
   <div id="aviso"></div>
+  <div id="toques">
+    <div id="olhar"></div><div id="alavanca"><i></i></div>
+    <button data-a="esq" aria-label="Inclinar para a esquerda">◀</button><button data-a="dir" aria-label="Inclinar para a direita">▶</button>
+    <button data-a="pausa" aria-label="Pausa">II</button>
+    <button data-a="atirar">Atirar</button><button data-a="mirar">Mirar</button><button data-a="pular">Pular</button><button data-a="agachar">Agachar</button><button data-a="deitar">Deitar</button><button data-a="recarregar">Recarregar</button><button data-a="granada">Granada</button><button data-a="carga">Carga</button>
+    <div id="trocas"><button data-a="arma1">Rifle</button><button data-a="arma2">Pistola</button><button data-a="arma3">Faca</button></div>
+  </div>
   <div id="cartas"></div>
   <div id="dica"></div>
   <div id="vida"><b></b><div class="barra"><i></i></div></div>
@@ -19,13 +26,13 @@
 <main id="menu" class="painel">
   <h1>Brecha</h1><p class="sub">Sem porta? Abra uma na parede.</p>
   <div id="jeito"><button data-v="bots">Contra bots</button><button data-v="online">Online</button></div>
-  <label class="so-online campo">Seu nome <input id="nome" maxlength="14" autocomplete="off" placeholder="Jogador"></label>
+  <label class="so-online campo">Seu nome <input id="nome" maxlength="14" enterkeyhint="done" autocomplete="off" placeholder="Jogador"></label>
   <div class="grupo" data-op="porTime"><h2>Partida</h2><div></div></div>
   <div class="grupo" data-op="mapa"><h2>Mapa</h2><div></div></div>
   <div class="grupo" data-op="dificuldade"><h2>Bots</h2><div></div></div>
   <button id="jogar" class="forte so-bots">Jogar</button>
   <div class="so-online acoes"><button id="rapida" class="forte">Partida rápida</button><button id="criarSala">Criar sala para amigos</button>
-    <form id="entrar"><input id="codigo" maxlength="4" autocomplete="off" placeholder="Código" aria-label="Código da sala" required><button>Entrar</button></form></div>
+    <form id="entrar"><input id="codigo" maxlength="4" autocapitalize="characters" spellcheck="false" enterkeyhint="go" autocomplete="off" placeholder="Código" aria-label="Código da sala" required><button>Entrar</button></form></div>
   <section id="sala"><h1 id="salaTitulo"></h1><p id="salaInfo" class="sub"></p><div id="times"></div><button id="comecar" class="forte">Começar</button><button id="copiar">Copiar link da sala</button><button id="trocar">Trocar de time</button><button id="ligaBots"></button><button id="deixar">Sair da sala</button></section>
   <p id="recado" role="status"></p>
   <div class="ajustes">
@@ -34,8 +41,10 @@
     <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label>
   </div>
   <dl class="teclas"><div><dt>WASD</dt><dd>andar</dd></div><div><dt>Shift</dt><dd>correr</dd></div><div><dt>C</dt><dd>agachar</dd></div><div><dt>Z</dt><dd>deitar</dd></div><div><dt>Q E</dt><dd>inclinar</dd></div><div><dt>Espaço</dt><dd>pular</dd></div><div><dt>1 2 3</dt><dd>armas</dd></div><div><dt>R</dt><dd>recarregar</dd></div><div><dt>F</dt><dd>carga na parede</dd></div><div><dt>G</dt><dd>granada</dd></div><div><dt>Esc</dt><dd>pausa</dd></div></dl>
+  <p class="dicas-toque">Polegar esquerdo anda, e empurrar até o fim para a frente corre. Polegar direito mira. Dá para arrastar o dedo no botão Atirar para mirar enquanto atira.</p>
 </main>
 <div id="pausa" class="painel centro" hidden><h1>Pausa</h1><p class="sub"></p><button id="voltar" class="forte">Voltar ao jogo</button><button id="sair">Sair da partida</button></div>
 <div id="final" class="painel centro" hidden><h1></h1><p class="sub"></p><table></table><button id="revanche" class="forte">Revanche</button><button id="menuBt">Menu</button></div>
+<div id="virar"><b>Vire o celular</b>O jogo é na horizontal. Se a tela não girar, destrave a rotação.</div>
 <script type="module" src="src/main.js"></script>
 </body></html>
