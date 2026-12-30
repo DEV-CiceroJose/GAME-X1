@@ -15,6 +15,7 @@ const vis = new Visual(tela, grosso); let p, modo = 'menu', travouAlguma = false
 let agachado = false, deitado = false, slot = 0, ultimaConta = 0, avisoT = 0, acertoT = 0, feridoT = 0; const setas = [];
 
 // ---------- eventos da partida ----------
+let rodadas = []; // quem ganhou cada rodada, para a tela final
 const limpo = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), nome = j => `<span class="t${j.time}">${limpo(j.nome)}</span>`, arma = a => ARMAS[a]?.nome || { granada:'Granada', carga:'Carga' }[a];
 const foco = () => p.eu.vivo ? p.eu : ((modo === 'jogo' || p.rede && modo === 'pausa') && p.vivos(p.eu.time)[0]) || p.eu;
 function aviso(t, s = '', d = 2) { $('#aviso').innerHTML = `<b>${t}</b>${s}`; avisoT = d; }
@@ -30,7 +31,7 @@ function avisar(t, d) {
       if (d.autor === eu && d.e !== eu) { acertoT = d.matou ? 0.4 : 0.2; $('#acerto').style.color = d.matou ? '#ff5a45' : d.cabeca ? '#ffc12e' : '#fff4dd'; som.tocar(d.matou ? 'matou' : d.cabeca ? 'cabeca' : 'acerto'); }
       if (d.e === eu) { feridoT = Math.min(1, feridoT+0.25+d.dano/90); som.tocar('ferido'); if (d.autor !== eu) setas.push({ de:d.autor, t:1.1 }); } break;
     case 'morte': { const l = document.createElement('div'); l.innerHTML = `${nome(d.autor)}<em>${arma(d.arma)}${d.cabeca ? ' na cabeça' : ''}</em>${nome(d.e)}`; $('#feed').append(l); if (d.e === eu) aviso('Eliminado', d.autor === eu ? 'pela própria explosão' : `por ${limpo(d.autor.nome)}, com ${d.autor.vida} de vida`, 2.5); placar(); break; }
-    case 'fimRodada': { const g = d.time === p.eu.time; aviso(g ? 'Rodada sua' : 'Rodada deles', d.motivo === 'tempo' ? 'O tempo acabou: ponto da defesa' : '', 2.8); som.tocar(g ? 'venceu' : 'perdeu'); placar(); break; }
+    case 'fimRodada': { const g = d.time === p.eu.time, n = `${p.placar[p.eu.time]} a ${p.placar[1-p.eu.time]}`; rodadas.push(d.time); aviso(g ? 'Rodada sua' : 'Rodada deles', d.motivo === 'tempo' ? `O tempo acabou, ponto da defesa. ${n}` : n, 2.8); som.tocar(g ? 'venceu' : 'perdeu'); placar(); break; }
     case 'final': terminar(p.placar[p.eu.time] > p.placar[1-p.eu.time]); break;
     case 'passo': som.tocar('passo', pos, d.j.correndo ? 1 : 0.35); break;
     case 'bipe': som.tocar('bipe', d.c); break; case 'quica': som.tocar('quica', d.g); break;
@@ -38,27 +39,41 @@ function avisar(t, d) {
   }
 }
 function anunciar() { const a = p.eu.time === p.atacante; aviso(a ? 'Ataque' : 'Defesa', a ? 'Elimine todos antes do tempo acabar' : 'Resista até o tempo acabar', 3.5); }
-function placar() { [0, 1].forEach(t => { $(t !== p.eu.time ? '#ladoB' : '#ladoA').innerHTML = `<span class="t${t}">${p.jogadores.filter(j => j.time === t).map(j => `<i class="${j.vivo ? '' : 'm'}"></i>`).join('')}</span><b class="t${t}">${p.placar[t]}</b>`; }); }
+function placar() { [0, 1].forEach(t => { $(t !== p.eu.time ? '#ladoB' : '#ladoA').innerHTML = `<span class="vivos t${t}">${p.porTime > 1 ? p.jogadores.filter(j => j.time === t).map(j => `<i class="${j.vivo ? '' : 'm'}"></i>`).join('') : ''}</span><div class="t${t}"><b>${p.placar[t]}</b><span class="pontos">${Array.from({ length:REGRAS.vitorias }, (_, i) => `<i class="${i < p.placar[t] ? '' : 'm'}"></i>`).join('')}</span></div>`; }); }
 
 // ---------- telas ----------
 const criar = () => { p = null; const q = new Partida({ ...cfg, avisar }); p = q; vis.montar(p); };
 function comecar() { som.ligar(); telaCheia(); criar(); entrarNaTela(); }
-function entrarNaTela() { modo = 'jogo'; slot = 0; agachado = deitado = false; $('#menu').hidden = $('#final').hidden = $('#pausa').hidden = true; $('#hud').hidden = false; $('#feed').innerHTML = ''; feridoT = 0; anunciar(); placar(); cartas(); travar(); }
-function irMenu() { if (con) { con.fechar(); con = null; sala = null; } modo = 'menu'; criar(); mostrarOnline(); $('#menu').hidden = false; $('#final').hidden = $('#pausa').hidden = $('#hud').hidden = true; }
-function pausar() { if (modo !== 'jogo') return; modo = 'pausa'; $('#pausa').hidden = false; $('#pausa .sub').textContent = p.rede ? 'A partida online continua rolando.' : ''; soltarTudo(); if (document.pointerLockElement) document.exitPointerLock(); $('#voltar').focus(); }
-function voltar() { modo = 'jogo'; $('#pausa').hidden = true; telaCheia(); travar(); }
+function entrarNaTela() { modo = 'jogo'; rodadas = []; fecharExtra(); $('#hud').classList.remove('parado'); slot = 0; agachado = deitado = false; $('#menu').hidden = $('#final').hidden = $('#pausa').hidden = true; $('#hud').hidden = false; $('#feed').innerHTML = ''; feridoT = 0; anunciar(); placar(); cartas(); travar(); }
+function irMenu() { if (con) { con.fechar(); con = null; sala = null; } modo = 'menu'; criar(); mostrarOnline(); fecharExtra(); $('#menu').hidden = false; $('#final').hidden = $('#pausa').hidden = $('#hud').hidden = true; medir(); }
+function medir() { const w = $('#menu').offsetWidth; vis.margem = w < innerWidth*0.95 ? w : 0; } // largura que o menu tapa
+addEventListener('resize', medir);
+function pausar() { if (modo !== 'jogo') return; modo = 'pausa'; $('#pausa').hidden = false; $('#hud').classList.add('parado'); $('#sair').textContent = 'Sair da partida'; certeza = false; $('#pausa .sub').textContent = p.rede ? 'A partida online continua rolando.' : ''; soltarTudo(); if (document.pointerLockElement) document.exitPointerLock(); $('#voltar').focus(); }
+let certeza = false; // sair no meio da partida pede um segundo toque
+function sair() { if (!certeza) { certeza = true; $('#sair').textContent = 'Sair mesmo? Você perde a partida'; return; } irMenu(); }
+function voltar() { modo = 'jogo'; $('#hud').classList.remove('parado'); $('#pausa').hidden = true; telaCheia(); travar(); }
 function terminar(v) {
-  modo = 'final'; $('#pausa').hidden = true; $('#revanche').textContent = p.rede ? 'Voltar para a sala' : 'Revanche'; soltarTudo(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').hidden = true; $('#final').hidden = false; $('#final h1').textContent = v ? 'Vitória' : 'Derrota'; $('#final .sub').textContent = `${p.placar[p.eu.time]} a ${p.placar[1-p.eu.time]} em ${MAPAS[p.mapaId].nome}`;
-  $('#final table').innerHTML = '<tr><th>Jogador</th><th>Abates</th><th>Mortes</th><th>Dano</th><th>Precisão</th></tr>'+p.jogadores.map(j => `<tr><td class="t${j.time}">${limpo(j.nome)}</td><td>${j.stats.abates}</td><td>${j.stats.mortes}</td><td>${j.stats.dano}</td><td>${j.stats.tiros ? Math.round(j.stats.acertos/j.stats.tiros*100) : 0}%</td></tr>`).join('');
+  modo = 'final'; fecharExtra(); $('#pausa').hidden = true; $('#revanche').textContent = p.rede ? 'Voltar para a sala' : 'Revanche'; soltarTudo(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').hidden = true; $('#final').hidden = false; $('#final h1').textContent = v ? 'Vitória' : 'Derrota'; $('#final').classList.toggle('perdeu', !v); const m = p.eu.time;
+  $('#resultado').innerHTML = `<b class="t${m}">${p.placar[m]}</b> a <b class="t${1-m}">${p.placar[1-m]}</b> <span>${p.porTime}x${p.porTime} em ${MAPAS[p.mapaId].nome}</span>`;
+  const todas = rodadas.length === p.placar[0]+p.placar[1]; $('#rodadas').hidden = !todas; $('#rodadas').innerHTML = rodadas.map((t, i) => `<i class="t${t}" title="Rodada ${i+1}"></i>`).join('');
+  $('#final table').innerHTML = '<tr><th>Jogador</th><th>Abates</th><th>Mortes</th><th>Dano</th><th>Precisão</th></tr>'+p.jogadores.map(j => `<tr class="${j === p.eu ? 'eu' : ''}"><td class="t${j.time}">${limpo(j.nome)}</td><td>${j.stats.abates}</td><td>${j.stats.mortes}</td><td>${j.stats.dano}</td><td>${j.stats.tiros ? Math.round(j.stats.acertos/j.stats.tiros*100) : 0}%</td></tr>`).join('');
 }
 async function travar() { document.activeElement?.blur(); if (toque.ativo) return; try { await tela.requestPointerLock(); } catch { if (travouAlguma && modo === 'jogo') pausar(); } } // sem trava (ex.: navegador embutido) o mouse ainda mira
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) travouAlguma = true; else if (!toque.ativo) pausar(); });
 
-const opcoes = { porTime:[[1, '1x1', 'Você contra um bot'], [2, '2x2', 'Você e um parceiro']], mapa:Object.entries(MAPAS).map(([k, m]) => [k, m.nome, m.desc]), dificuldade:Object.entries(DIFICULDADES).map(([k, d]) => [k, d.nome, '']) };
+const opcoes = { porTime:[[1, '1x1', ' '], [2, '2x2', ' ']], mapa:Object.entries(MAPAS).map(([k, m]) => [k, m.nome, m.desc]), dificuldade:Object.entries(DIFICULDADES).map(([k, d]) => [k, d.nome, '']) };
 for (const g of document.querySelectorAll('.grupo')) { const k = g.dataset.op, div = g.querySelector('div'); for (const [v, n, d] of opcoes[k]) { const b = document.createElement('button'); b.innerHTML = n+(d ? `<small>${d}</small>` : ''); const marca = () => { for (const x of div.children) { const s = x === b; x.classList.toggle('sel', s); x.setAttribute('aria-pressed', s); } }; b.onclick = () => { cfg[k] = v; salvar(); marca(); if (k !== 'dificuldade') criar(); }; div.append(b); if (cfg[k] === v) marca(); } }
-for (const [id, fn] of [['sens', () => {}], ['fov', v => { vis.fov = v; }], ['vol', v => som.volume(v)]]) { const e = $('#'+id); e.value = cfg[id]; fn(cfg[id]); e.oninput = () => { cfg[id] = +e.value; fn(cfg[id]); salvar(); }; }
-$('#jogar').onclick = comecar; $('#revanche').onclick = () => { if (p.rede) voltarSala(); else comecar(); }; $('#voltar').onclick = voltar; $('#sair').onclick = $('#menuBt').onclick = irMenu;
-function cartas() { $('#cartas').innerHTML = PRIMARIAS.map((a, i) => `<div data-i="${i}" class="${p.eu.primaria === a ? 'sel' : ''}"><span>${i+1} </span>${ARMAS[a].nome}<small>${ARMAS[a].desc}</small></div>`).join(''); }
+const PADRAO = { sens:1, fov:80, vol:0.6 }, MOSTRA = { sens:v => v.toFixed(2).replace('.', ','), fov:v => v+'°', vol:v => Math.round(v*100)+'%' }, pintar = [];
+for (const [id, fn] of [['sens', () => {}], ['fov', v => { vis.fov = v; }], ['vol', v => som.volume(v)]]) { const e = $('#'+id); const pinta = () => { e.value = cfg[id]; e.nextElementSibling.textContent = MOSTRA[id](cfg[id]); fn(cfg[id]); }; pinta(); pintar.push(pinta); e.oninput = () => { cfg[id] = +e.value; pinta(); salvar(); }; }
+$('#padrao').onclick = () => { Object.assign(cfg, PADRAO); for (const f of pintar) f(); salvar(); };
+let voltaFoco = null; const ATRAS = ['#menu', '#pausa'];
+function abrirExtra(aba) { if ($('#extra').hidden) { voltaFoco = document.activeElement; $('#extra').hidden = false; for (const a of ATRAS) $(a).inert = true; $('#fechar').focus({ focusVisible:false }); } for (const b of document.querySelectorAll('[data-aba]')) { const s = b.dataset.aba === aba; b.classList.toggle('sel', s); b.setAttribute('aria-pressed', s); } for (const f of document.querySelectorAll('[data-folha]')) f.hidden = f.dataset.folha !== aba; }
+function fecharExtra() { if ($('#extra').hidden) return; $('#extra').hidden = true; for (const a of ATRAS) $(a).inert = false; voltaFoco?.focus({ focusVisible:false }); }
+for (const b of document.querySelectorAll('[data-abre]')) b.onclick = () => abrirExtra(b.dataset.abre); for (const b of document.querySelectorAll('[data-aba]')) b.onclick = () => abrirExtra(b.dataset.aba); $('#fechar').onclick = fecharExtra;
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('#extra').hidden) { e.preventDefault(); e.stopImmediatePropagation(); fecharExtra(); } });
+$('#jogar').onclick = comecar; $('#revanche').onclick = () => { if (p.rede) voltarSala(); else comecar(); }; $('#voltar').onclick = voltar; $('#sair').onclick = sair; $('#menuBt').onclick = irMenu;
+const FORCA = [['Dano', a => a.dano*a.balas/108], ['Cadência', a => 0.068/a.cad], ['Alcance', a => a.longe/100]]; // barras das cartas: só para comparar as armas entre si
+function cartas() { $('#cartas').innerHTML = `<p>Escolha a arma com <kbd>1</kbd> a <kbd>${PRIMARIAS.length}</kbd></p>`+PRIMARIAS.map((a, i) => `<div data-i="${i}" class="${p.eu.primaria === a ? 'sel' : ''}"><kbd>${i+1}</kbd>${ARMAS[a].nome}<small>${ARMAS[a].desc}</small><ul>${FORCA.map(([n, f]) => `<li>${n}<i style="--v:${Math.sqrt(Math.min(1, f(ARMAS[a]))).toFixed(2)}"></i></li>`).join('')}</ul></div>`).join(''); }
 
 // ---------- controles ----------
 function escolher(i) { cfg.primaria = PRIMARIAS[i]; salvar(); p.escolher(p.eu, cfg.primaria); cartas(); }
@@ -100,10 +115,12 @@ function hud(dt) {
   por('#ping', p.rede && con ? con.ping+' ms' : ''); const j = foco(), a = p.arma(j), s = Math.max(0, Math.ceil(p.relogio)); por('#relogio b', p.fase === 'fim' ? '–' : `${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}`); por('#relogio span', p.fase === 'preparo' ? 'Preparo' : p.eu.time === p.atacante ? 'Ataque' : 'Defesa'); $('#relogio').classList.toggle('pouco', p.fase === 'jogo' && s <= 15);
   if (p.fase === 'preparo' && s <= 3 && s !== ultimaConta) som.tocar('conta'); ultimaConta = s;
   por('#vida b', String(j.vida)); $('#vida i').style.width = j.vida+'%'; $('#vida').classList.toggle('baixa', j.vida <= 35);
-  por('#municao span', j.recarga ? 'Recarregando' : a.nome); por('#municao b', a.pente ? String(j.pentes[j.slot]) : ''); por('#municao small', a.pente ? ' / '+a.pente : '');
-  por('#itens', `<div class="${j.cargas ? '' : 'z'}"><span>F</span> Carga ${j.cargas}</div><div class="${j.granadas ? '' : 'z'}"><span>G</span> Granada ${j.granadas}</div>`, 'innerHTML');
+  const T = toque.ativo; por('#municao span', j.recarga ? 'Recarregando' : T ? a.nome : ''); const cheio = !a.pente ? 0 : j.recarga ? 1-j.recarga/a.recarga : j.pentes[j.slot]/a.pente; $('#municao i').style.width = cheio*100+'%'; $('#municao').classList.toggle('recarga', !!j.recarga); $('#municao').classList.toggle('pouca', !!a.pente && !j.recarga && j.pentes[j.slot] <= a.pente*0.25);
+  por('#armas', [ARMAS[j.primaria].nome, 'Pistola', 'Faca'].map((n, i) => `<div class="${i === j.slot ? 'sel' : ''}"><kbd>${i+1}</kbd>${n}</div>`).join(''), 'innerHTML');
+  const par = p.jogadores.find(q => q.time === p.eu.time && q !== p.eu); $('#parceiro').hidden = !par; if (par) { por('#parceiro', `${par.nome} ${par.vivo ? par.vida : 'caiu'}`); $('#parceiro').classList.toggle('z', !par.vivo); } por('#municao b', a.pente ? String(j.pentes[j.slot]) : ''); por('#municao small', a.pente ? ' / '+a.pente : '');
+  por('#itens', `<div class="${j.cargas ? '' : 'z'}"><kbd>F</kbd>Carga ${j.cargas}</div><div class="${j.granadas ? '' : 'z'}"><kbd>G</kbd>Granada ${j.granadas}</div>`, 'innerHTML');
   $('#cartas').hidden = p.fase !== 'preparo'; $('#cartas').style.display = p.fase === 'preparo' ? '' : 'none';
-  let dica = '', podeCarga = false, querFaca = false; if (!p.eu.vivo && j !== p.eu) dica = `Assistindo ${j.nome}`; else if (p.eu.vivo && p.fase === 'jogo') { const e = p.olhos(j), y = Math.cos(j.pitch), h = p.mundo.raio(e.x, e.y, e.z, -Math.sin(j.yaw)*y, Math.sin(j.pitch), -Math.cos(j.yaw)*y, 1.9); querFaca = h.painel?.tipo === 'tabua' && j.slot !== 2; podeCarga = h.painel?.tipo === 'gesso' && j.cargas > 0; const T = toque.ativo; dica = querFaca ? T ? 'Use a Faca nas tábuas' : '3 para usar a faca nas tábuas' : podeCarga ? T ? 'Toque em Carga para abrir a parede' : 'F para colocar a carga' : ''; } por('#dica', dica);
+  let dica = '', podeCarga = false, querFaca = false; if (!p.eu.vivo && j !== p.eu) dica = `Assistindo ${j.nome}`; else if (p.eu.vivo && p.fase === 'jogo') { const e = p.olhos(j), y = Math.cos(j.pitch), h = p.mundo.raio(e.x, e.y, e.z, -Math.sin(j.yaw)*y, Math.sin(j.pitch), -Math.cos(j.yaw)*y, 1.9); querFaca = h.painel?.tipo === 'tabua' && j.slot !== 2; podeCarga = h.painel?.tipo === 'gesso' && j.cargas > 0; const perto = p.cargas.some(c => (!c.dono || c.dono === j || c.dono.time !== j.time) && Math.hypot(c.x-j.x, c.z-j.z) < REGRAS.cargaRaio+0.3); dica = perto ? 'Carga armada, afaste-se' : querFaca ? T ? 'Use a Faca nas tábuas' : '3 para usar a faca nas tábuas' : podeCarga ? T ? 'Toque em Carga para abrir a parede' : 'F para colocar a carga' : ''; } por('#dica', dica);
   if (toque.ativo) pintarToque({ preparo:p.fase === 'preparo', agachado, deitado, slot, primaria:ARMAS[j.primaria].nome, cargas:j.cargas, granadas:j.granadas, zoom:a.zoom < 1, pente:a.pente, podeCarga, querFaca });
   const lun = p.armaId(j) === 'sniper' && j.mira > 0.7 && j.vivo; $('#luneta').style.opacity = lun ? 1 : 0; const mm = $('#mirinha'), r = 3+p.espalhamento(j)*innerHeight/2/Math.tan(vis.cam.fov*Math.PI/360); mm.style.opacity = !j.vivo || lun || j.correndo ? 0 : j.mira > 0.6 && a.pente ? 0.55 : 1;
   const I = mm.children; I[0].style.transform = `translate(-1px,${-r-8}px)`; I[1].style.transform = `translate(-1px,${r}px)`; I[2].style.transform = `translate(${-r-5}px,-4px) rotate(90deg)`; I[3].style.transform = `translate(${r+3}px,-4px) rotate(90deg)`;
@@ -112,17 +129,22 @@ function hud(dt) {
 }
 
 // ---------- online ----------
-let con = null, sala = null, tentando = null, ticket = null;
+let criando = false, desde = 0, con = null, sala = null, tentando = null, ticket = null;
 const recado = t => { $('#recado').textContent = t; };
 function mostrarOnline() {
-  $('#menu').classList.toggle('online', !!online); for (const b of document.querySelectorAll('#jeito button')) { const s = (b.dataset.v === 'online') === online; b.classList.toggle('sel', s); b.setAttribute('aria-pressed', s); }
-  $('#menu').classList.toggle('emsala', !!sala); if (!sala) return;
-  const d = sala.dono, P = sala.porTime, eu = sala.jogadores[sala.eu];
-  $('#salaTitulo').textContent = sala.publica ? sala.jogadores.length === P*2 ? 'Sala cheia' : 'Procurando partida' : sala.codigo; $('#salaInfo').textContent = `${P}x${P} em ${MAPAS[sala.mapa].nome}`+(sala.publica ? (sala.jogadores.length === P*2 ? '. Começa quando todos voltarem para a sala.' : '. Começa sozinha quando encher.') : '. Passe o código ou o link aos amigos.');
-  $('#times').innerHTML = [0, 1].map(t => { const l = sala.jogadores.filter(j => j.time === t); return `<div><h2 class="t${t}">${t ? 'Vermelho' : 'Amarelo'}</h2>${Array.from({ length:Math.max(P, l.length) }, (_, i) => `<p class="${l[i] ? '' : 'vaga'}">${l[i] ? limpo(l[i].nome)+(l[i] === eu ? ' (você)' : '') : sala.bots ? 'Bot' : 'Vaga'}</p>`).join('')}</div>`; }).join('');
-  $('#copiar').hidden = $('#trocar').hidden = sala.publica; $('#ligaBots').hidden = $('#comecar').hidden = sala.publica || !d; $('#ligaBots').textContent = sala.bots ? 'Vagas: bots entram' : 'Vagas: só pessoas';
-  if (!sala.publica && !d) recado('Esperando quem criou a sala começar.'); else if (!$('#recado').dataset.erro) recado('');
+  if (!online) criando = false; const tela = sala ? 'sala' : criando ? 'criar' : online ? 'online' : 'bots'; $('#menu').dataset.tela = tela; for (const e of document.querySelectorAll('[data-em]')) e.hidden = !e.dataset.em.split(' ').includes(tela);
+  document.querySelectorAll('[data-op=porTime] small').forEach((s, i) => { s.textContent = (tela === 'bots' ? ['Você contra um bot', 'Você e um parceiro bot'] : ['Um contra um', 'Dois contra dois'])[i]; });
+  for (const b of document.querySelectorAll('#jeito button')) { const s = (b.dataset.v === 'online') === online; b.classList.toggle('sel', s); b.setAttribute('aria-pressed', s); }
+  if (!sala) { desde = 0; return; }
+  const d = sala.dono, P = sala.porTime, eu = sala.jogadores[sala.eu], cheia = sala.jogadores.length === P*2; if (!sala.publica || cheia) desde = 0; else desde ||= Date.now(); esperar();
+  $('#salaTitulo').textContent = sala.publica ? cheia ? 'Sala cheia' : 'Procurando partida' : sala.codigo; $('#salaTitulo').classList.toggle('codigo', !sala.publica); $('#salaInfo').textContent = `${P}x${P} em ${MAPAS[sala.mapa].nome}`+(sala.publica ? (cheia ? '. Começa quando todos voltarem para a sala.' : '. Começa sozinha quando encher.') : '. Passe o código ou o link aos amigos.');
+  $('#times').innerHTML = [0, 1].map(t => { const l = sala.jogadores.filter(j => j.time === t); return `<div><h2 class="t${t}">${t ? 'Vermelho' : 'Amarelo'}</h2>${Array.from({ length:Math.max(P, l.length) }, (_, i) => `<p class="${l[i] ? '' : 'vaga'}">${l[i] ? limpo(l[i].nome)+(l[i] === eu ? ' (você)' : l[i].pronto ? '' : '<small>Vendo o resultado</small>') : sala.bots ? 'Bot' : 'Vaga'}</p>`).join('')}</div>`; }).join('');
+  $('#copiar').hidden = sala.publica && cheia; $('#copiar').textContent = toque.ativo && navigator.share ? 'Chamar amigos' : 'Copiar link da sala'; $('#trocar').hidden = sala.publica; $('#ligaBots').hidden = $('#comecar').hidden = sala.publica || !d; $('#ligaBots').textContent = sala.bots ? 'Bots nas vagas: sim' : 'Bots nas vagas: não';
+  const n = [0, 1].map(t => sala.jogadores.filter(j => j.time === t).length), falta = n.some(q => q > P) ? 'Um time tem gente demais. Alguém precisa trocar de lado.' : !sala.bots && !cheia ? 'Faltam jogadores ou bots para começar.' : ''; $('#comecar').disabled = !!falta;
+  if (!sala.publica && !d) recado('Esperando quem criou a sala começar.'); else if (!$('#recado').dataset.erro) recado(sala.publica ? '' : falta);
 }
+function esperar() { if (!desde) { $('#espera').textContent = ''; return; } const s = Math.floor((Date.now()-desde)/1000); $('#espera').textContent = `Esperando há ${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}`+(s >= 20 ? '. Ninguém por enquanto: mande o link para alguém ou jogue contra bots.' : ''); }
+setInterval(esperar, 1000);
 async function conectar(m) {
   if (tentando) return; recado('Conectando...'); som.ligar(); if (m.modo !== 'voltar') telaCheia(); const c = new Conexao(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/jogo`, ouvir, () => caiu(c)); tentando = c;
   try { await c.aberta; con?.fechar(); con = c; recado(''); c.enviar({ t:'entrar', nome:cfg.nome, porTime:cfg.porTime, mapa:cfg.mapa, dificuldade:cfg.dificuldade, ...m }); } catch { recado('Não consegui falar com o servidor.'); } finally { tentando = null; }
@@ -135,17 +157,18 @@ function caiu(c) {
 function ouvir(m) {
   if (m.t === 'token') ticket = { codigo:m.codigo, token:m.token };
   else if (m.t === 'erro') { if (p.rede && rolando()) { irMenu(); } recado(m.msg); $('#recado').dataset.erro = '1'; setTimeout(() => { delete $('#recado').dataset.erro; }, 4000); if (!sala) { con?.fechar(); con = null; } }
-  else if (m.t === 'sala') { sala = m; mostrarOnline(); }
+  else if (m.t === 'sala') { sala = m; criando = false; mostrarOnline(); }
   else if (m.t === 'inicio') { p = null; p = new Replica(m, x => con?.enviar(x), avisar); if (PRIMARIAS.includes(cfg.primaria)) { p.fase = 'preparo'; p.escolher(p.eu, cfg.primaria); } vis.montar(p); entrarNaTela(); }
   else if (m.t === 'q' && p.rede) { const r = p.rodada; p.receber(m); if (r !== p.rodada || m.ev.length) placar(); }
 }
-function voltarSala() { con?.enviar({ t:'pronto' }); modo = 'menu'; p = null; const s = sala; const q = new Partida({ ...cfg, mapa:s?.mapa || cfg.mapa, avisar }); p = q; vis.montar(p); $('#menu').hidden = false; $('#final').hidden = $('#pausa').hidden = $('#hud').hidden = true; mostrarOnline(); }
+function voltarSala() { con?.enviar({ t:'pronto' }); modo = 'menu'; p = null; const s = sala; const q = new Partida({ ...cfg, mapa:s?.mapa || cfg.mapa, avisar }); p = q; vis.montar(p); fecharExtra(); $('#menu').hidden = false; $('#final').hidden = $('#pausa').hidden = $('#hud').hidden = true; mostrarOnline(); medir(); }
 $('#nome').value = cfg.nome; $('#nome').oninput = e => { cfg.nome = e.target.value; salvar(); };
-for (const b of document.querySelectorAll('#jeito button')) b.onclick = () => { if (sala) return; online = b.dataset.v === 'online'; recado(''); mostrarOnline(); };
+for (const b of document.querySelectorAll('#jeito button')) b.onclick = () => { if (sala) return; online = b.dataset.v === 'online'; criando = false; recado(''); mostrarOnline(); };
+$('#irCriar').onclick = () => { criando = true; recado(''); mostrarOnline(); $('#criarSala').focus({ focusVisible:false }); }; $('#desistir').onclick = () => { criando = false; recado(''); mostrarOnline(); }; $('#codigo').oninput = e => $('#entrar').classList.toggle('pronto', e.target.value.trim().length === 4);
 $('#rapida').onclick = () => conectar({ modo:'rapida' }); $('#criarSala').onclick = () => conectar({ modo:'criar' }); $('#entrar').onsubmit = e => { e.preventDefault(); conectar({ modo:'codigo', codigo:$('#codigo').value.trim() }); };
 $('#copiar').onclick = async () => { const l = `${location.origin}/?sala=${sala.codigo}`; if (toque.ativo && navigator.share) { try { await navigator.share({ title:'Brecha', text:`Entra na minha sala: ${sala.codigo}`, url:l }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(l); recado('Link copiado.'); } catch { recado(l); } };
 $('#trocar').onclick = () => con.enviar({ t:'time' }); $('#ligaBots').onclick = () => con.enviar({ t:'bots' }); $('#comecar').onclick = () => { telaCheia(); con.enviar({ t:'comecar' }); }; $('#deixar').onclick = () => { con?.enviar({ t:'sair' }); con?.fechar(); con = null; sala = null; recado(''); mostrarOnline(); };
-const convite = new URLSearchParams(location.search).get('sala'); let online = !!convite; if (convite) { $('#codigo').value = convite.slice(0, 4).toUpperCase(); recado('Escolha seu nome e aperte Entrar.'); }
+const convite = new URLSearchParams(location.search).get('sala'); let online = !!convite; if (convite) { $('#codigo').value = convite.slice(0, 4).toUpperCase(); $('#entrar').classList.add('pronto'); recado('Você foi chamado para uma sala. Escolha seu nome e aperte Entrar.'); }
 
 // ---------- laço ----------
 let antes = performance.now(), lento = 0, quadros = 0;

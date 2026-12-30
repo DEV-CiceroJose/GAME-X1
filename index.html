@@ -19,32 +19,48 @@
   </div>
   <div id="cartas"></div>
   <div id="dica"></div>
-  <div id="vida"><b></b><div class="barra"><i></i></div></div>
+  <div id="vida"><p id="parceiro" hidden></p><b></b><div class="barra"><i></i></div></div>
   <div id="itens"></div>
-  <div id="municao"><span></span><b></b><small></small></div>
+  <div id="municao"><div id="armas"></div><span></span><b></b><small></small><div class="barra"><i></i></div></div>
 </div>
 <main id="menu" class="painel">
-  <h1>Brecha</h1><p class="sub">Sem porta? Abra uma na parede.</p>
-  <div id="jeito"><button data-v="bots">Contra bots</button><button data-v="online">Online</button></div>
-  <label class="so-online campo">Seu nome <input id="nome" maxlength="14" enterkeyhint="done" autocomplete="off" placeholder="Jogador"></label>
-  <div class="grupo" data-op="porTime"><h2>Partida</h2><div></div></div>
-  <div class="grupo" data-op="mapa"><h2>Mapa</h2><div></div></div>
-  <div class="grupo" data-op="dificuldade"><h2>Bots</h2><div></div></div>
-  <button id="jogar" class="forte so-bots">Jogar</button>
-  <div class="so-online acoes"><button id="rapida" class="forte">Partida rápida</button><button id="criarSala">Criar sala para amigos</button>
-    <form id="entrar"><input id="codigo" maxlength="4" autocapitalize="characters" spellcheck="false" enterkeyhint="go" autocomplete="off" placeholder="Código" aria-label="Código da sala" required><button>Entrar</button></form></div>
-  <section id="sala"><h1 id="salaTitulo"></h1><p id="salaInfo" class="sub"></p><div id="times"></div><button id="comecar" class="forte">Começar</button><button id="copiar">Copiar link da sala</button><button id="trocar">Trocar de time</button><button id="ligaBots"></button><button id="deixar">Sair da sala</button></section>
-  <p id="recado" role="status"></p>
-  <div class="ajustes">
-    <label>Sensibilidade <input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
-    <label>Campo de visão <input type="range" id="fov" min="65" max="100" step="1"></label>
-    <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  <header><h1>Brecha</h1><p class="sub" data-em="bots online criar">Sem porta? Abra uma na parede.</p>
+    <div id="jeito" class="abas" data-em="bots online criar"><button data-v="bots">Contra bots</button><button data-v="online">Online</button></div></header>
+  <div id="opcoes">
+    <label class="campo" data-em="online">Seu nome <input id="nome" maxlength="14" enterkeyhint="done" autocomplete="off" placeholder="Jogador"></label>
+    <div class="grupo" data-op="porTime" data-em="bots online criar"><h2>Partida</h2><div></div></div>
+    <div class="grupo" data-op="mapa" data-em="bots criar"><h2>Mapa</h2><div></div></div>
+    <div class="grupo" data-op="dificuldade" data-em="bots criar"><h2>Bots</h2><div></div></div>
+    <section id="sala" data-em="sala"><h2 id="salaTitulo"></h2><p id="salaInfo"></p><p id="espera"></p><div id="times"></div><button id="copiar"></button><button id="trocar">Trocar de time</button><button id="ligaBots"></button><button id="deixar">Sair da sala</button></section>
   </div>
-  <dl class="teclas"><div><dt>WASD</dt><dd>andar</dd></div><div><dt>Shift</dt><dd>correr</dd></div><div><dt>C</dt><dd>agachar</dd></div><div><dt>Z</dt><dd>deitar</dd></div><div><dt>Q E</dt><dd>inclinar</dd></div><div><dt>Espaço</dt><dd>pular</dd></div><div><dt>1 2 3</dt><dd>armas</dd></div><div><dt>R</dt><dd>recarregar</dd></div><div><dt>F</dt><dd>carga na parede</dd></div><div><dt>G</dt><dd>granada</dd></div><div><dt>Esc</dt><dd>pausa</dd></div></dl>
-  <p class="dicas-toque">Polegar esquerdo anda, e empurrar até o fim para a frente corre. Polegar direito mira. Dá para arrastar o dedo no botão Atirar para mirar enquanto atira.</p>
+  <div id="acoes">
+    <p id="recado" role="status"></p>
+    <button id="jogar" class="forte" data-em="bots">Jogar</button>
+    <button id="rapida" class="forte" data-em="online">Partida rápida</button>
+    <div id="amigos" data-em="online"><h2>Com amigos</h2><div><button id="irCriar">Criar sala</button>
+      <form id="entrar"><input id="codigo" maxlength="4" autocapitalize="characters" spellcheck="false" enterkeyhint="go" autocomplete="off" placeholder="Código" aria-label="Código da sala" required><button>Entrar</button></form></div></div>
+    <button id="criarSala" class="forte" data-em="criar">Criar sala</button><button id="desistir" data-em="criar">Voltar</button>
+    <button id="comecar" class="forte" data-em="sala">Começar</button>
+  </div>
+  <footer><button data-abre="ajustes">Ajustes</button><button data-abre="controles">Controles</button></footer>
 </main>
-<div id="pausa" class="painel centro" hidden><h1>Pausa</h1><p class="sub"></p><button id="voltar" class="forte">Voltar ao jogo</button><button id="sair">Sair da partida</button></div>
-<div id="final" class="painel centro" hidden><h1></h1><p class="sub"></p><table></table><button id="revanche" class="forte">Revanche</button><button id="menuBt">Menu</button></div>
+<div id="pausa" class="painel centro" hidden><h1>Pausa</h1><p class="sub"></p><button id="voltar" class="forte">Voltar ao jogo</button><div class="par"><button data-abre="ajustes">Ajustes</button><button data-abre="controles">Controles</button></div><button id="sair">Sair da partida</button></div>
+<div id="final" class="painel centro" hidden><h1></h1><p id="resultado"></p><div id="rodadas"></div><table></table><button id="revanche" class="forte">Revanche</button><button id="menuBt">Voltar ao menu</button></div>
+<div id="extra" class="painel centro" role="dialog" aria-label="Ajustes e controles" hidden>
+  <div class="abas"><button data-aba="ajustes">Ajustes</button><button data-aba="controles">Controles</button></div>
+  <div class="ajustes" data-folha="ajustes">
+    <label>Sensibilidade <input type="range" id="sens" min="0.2" max="3" step="0.05"><output></output></label>
+    <label>Campo de visão <input type="range" id="fov" min="65" max="100" step="1"><output></output></label>
+    <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05"><output></output></label>
+    <button id="padrao">Voltar ao padrão</button>
+  </div>
+  <div data-folha="controles">
+    <dl class="teclas"><div><dt>W A S D</dt><dd>andar</dd></div><div><dt>Shift</dt><dd>correr</dd></div><div><dt>Espaço</dt><dd>pular</dd></div><div><dt>C</dt><dd>agachar</dd></div><div><dt>Z</dt><dd>deitar</dd></div><div><dt>Q E</dt><dd>inclinar</dd></div><div><dt>1 2 3</dt><dd>trocar de arma</dd></div><div><dt>R</dt><dd>recarregar</dd></div><div><dt>F</dt><dd>carga na parede</dd></div><div><dt>G</dt><dd>granada</dd></div><div><dt>Botão direito</dt><dd>mirar</dd></div><div><dt>Esc</dt><dd>pausa</dd></div></dl>
+    <ul class="dicas-toque"><li>O polegar esquerdo anda. Empurre até o fim para a frente para correr.</li><li>O polegar direito mira, em qualquer ponto livre da tela.</li><li>Arraste o dedo no botão Atirar para mirar enquanto atira.</li><li>As setas inclinam o corpo para espiar.</li></ul>
+    <ul class="regras"><li>Vence quem ganhar 4 rodadas. Ataque e defesa trocam a cada rodada.</li><li>Tábuas quebram com a faca. Paredes de gesso abrem com tiro, granada ou carga.</li></ul>
+  </div>
+  <button id="fechar" class="forte">Pronto</button>
+</div>
 <div id="virar"><b>Vire o celular</b>O jogo é na horizontal. Se a tela não girar, destrave a rotação.</div>
 <script type="module" src="src/main.js"></script>
 </body></html>

@@ -163,7 +163,7 @@ export class Visual {
     this.luz.intensity *= Math.exp(-dt*18); this.tremor *= Math.exp(-dt*5);
 
     let fov = this.fov, mostraMao = false;
-    if (modo === 'menu') { const a = t*.12+.7; cam.position.set(Math.cos(a)*17, 15, Math.sin(a)*17); cam.lookAt(0, 0, 0); if (innerWidth > 800) cam.setViewOffset(innerWidth, innerHeight, -215, 0, innerWidth, innerHeight); }
+    if (modo === 'menu') { const a = t*.12+.7; cam.position.set(Math.cos(a)*17, 15, Math.sin(a)*17); cam.lookAt(0, 0, 0); if (this.margem) cam.setViewOffset(innerWidth, innerHeight, -this.margem/2, 0, innerWidth, innerHeight); else cam.clearViewOffset(); }
     else {
       if (cam.view?.enabled) cam.clearViewOffset(); const tr = this.tremor*.06;
       if (foco.vivo) { const e = p.olhos(foco), a = p.arma(foco); cam.position.set(e.x, e.y-foco.degrau, e.z); cam.rotation.set(foco.pitch+foco.coice+rnd(-tr, tr), foco.yaw+rnd(-tr, tr), -foco.inclina*.2); fov = this.fov*(1-(1-a.zoom)*foco.mira)*(foco.correndo ? 1.06 : 1); mostraMao = !(foco.primaria === 'sniper' && foco.slot === 0 && foco.mira > .7); }
