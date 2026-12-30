@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brecha</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
+<body>
+<canvas id="tela"></canvas>
+<div id="hud" hidden>
+  <div id="luneta"></div><div id="ferido"></div><div id="setas"></div>
+  <div id="topo"><div class="lado" id="ladoA"></div><div id="relogio"><b></b><span></span></div><div class="lado inv" id="ladoB"></div></div>
+  <div id="feed"></div>
+  <div id="mirinha"><i></i><i></i><i></i><i></i><u></u></div><div id="acerto"></div>
+  <div id="aviso"></div>
+  <div id="cartas"></div>
+  <div id="dica"></div>
+  <div id="vida"><b></b><div class="barra"><i></i></div></div>
+  <div id="itens"></div>
+  <div id="municao"><span></span><b></b><small></small></div>
+</div>
+<main id="menu" class="painel">
+  <h1>Brecha</h1><p class="sub">Sem porta? Abra uma na parede.</p>
+  <div class="grupo" data-op="porTime"><h2>Partida</h2><div></div></div>
+  <div class="grupo" data-op="mapa"><h2>Mapa</h2><div></div></div>
+  <div class="grupo" data-op="dificuldade"><h2>Bots</h2><div></div></div>
+  <button id="jogar" class="forte">Jogar</button>
+  <div class="ajustes">
+    <label>Sensibilidade <input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
+    <label>Campo de visão <input type="range" id="fov" min="65" max="100" step="1"></label>
+    <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  </div>
+  <dl class="teclas"><div><dt>WASD</dt><dd>andar</dd></div><div><dt>Shift</dt><dd>correr</dd></div><div><dt>C</dt><dd>agachar</dd></div><div><dt>Z</dt><dd>deitar</dd></div><div><dt>Q E</dt><dd>inclinar</dd></div><div><dt>Espaço</dt><dd>pular</dd></div><div><dt>1 2 3</dt><dd>armas</dd></div><div><dt>R</dt><dd>recarregar</dd></div><div><dt>F</dt><dd>carga na parede</dd></div><div><dt>G</dt><dd>granada</dd></div><div><dt>Esc</dt><dd>pausa</dd></div></dl>
+</main>
+<div id="pausa" class="painel centro" hidden><h1>Pausa</h1><button id="voltar" class="forte">Voltar ao jogo</button><button id="sair">Sair da partida</button></div>
+<div id="final" class="painel centro" hidden><h1></h1><p class="sub"></p><table></table><button id="revanche" class="forte">Revanche</button><button id="menuBt">Menu</button></div>
+<script type="module" src="src/main.js"></script>
+</body></html>

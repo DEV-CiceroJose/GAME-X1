@@ -1,0 +1,1 @@
+{ "name":"duelo", "private":true, "type":"module", "scripts":{ "start":"node servidor.js", "test":"node testes/recarga.js && node testes/deitar.js && node testes/simular.js" } }
