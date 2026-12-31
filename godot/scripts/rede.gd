@@ -7,7 +7,7 @@ signal chegou(m: Dictionary) ## inicio, q, premio, erro...
 signal caiu
 
 const VERSAO := 1 ## a mesma de online/salas.js
-const SERVIDOR := "ws://127.0.0.1:5180/jogo" ## no teste, neste PC. Vira o endereço da internet quando for publicado
+const SERVIDOR := "wss://brecha-online.onrender.com/jogo" ## no Render grátis dorme sem uso e leva até 1 minuto para acordar
 var url := SERVIDOR
 var arquivo := "user://conta.cfg" ## "" não grava
 var conta := { "nome":"", "nivel":1, "sobra":0, "custo":100, "fichas":0, "pecas":[], "xp":0 }
@@ -61,7 +61,7 @@ func _process(dt: float) -> void:
 		return
 	_ws.poll()
 	_calado += minf(dt, 0.5) # travada do aparelho não conta como internet caída
-	if _calado > 8:
+	if _calado > (8.0 if _aberto else 20.0): # dormindo, o servidor demora a atender
 		_ws.close()
 		_cair()
 		return
@@ -91,7 +91,7 @@ func _cair() -> void:
 	ligado = false
 	sala = {}
 	_falhas += 1
-	_espera = 1.0 if _bilhete else minf(15, 2.0*_falhas) # no meio da partida insiste rápido
+	_espera = 1.0 if _bilhete else minf(4 if _falhas < 20 else 15, 2.0*_falhas) # no meio da partida insiste rápido
 	if estava:
 		caiu.emit()
 	mudou.emit()

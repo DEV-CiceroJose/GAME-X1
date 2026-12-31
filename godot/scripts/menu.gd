@@ -198,7 +198,7 @@ func _online() -> void:
 			if not recado:
 				_coluna.add_child(Estilo.texto(rede.velho, 24))
 		elif not rede.parado():
-			_coluna.add_child(Estilo.texto("Conectando ao servidor. Contra bots você joga mesmo sem internet.", 24))
+			_coluna.add_child(Estilo.texto("Conectando ao servidor. Se ninguém jogou há pouco, ele leva até 1 minuto para acordar. Contra bots você joga mesmo sem internet.", 24))
 		_espaco(0, true)
 		if not rede.velho:
 			_coluna.add_child(Estilo.botao("Tentar de novo", func(): recado = ""; rede.tentar_ja(); mostrar.call_deferred("online")))

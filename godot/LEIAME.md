@@ -2,7 +2,7 @@
 
 Versão nova do jogo, feita no Godot 4.8 para virar APK. A versão web (pasta de cima) continua no ar e não recebe novidades.
 
-Para jogar no PC: `jogar-godot.bat`, na pasta de cima. Para testar o online neste PC: `testar-online.bat` abre o servidor e dois jogos, cada um com a sua conta.
+Para jogar no PC: `jogar-godot.bat`, na pasta de cima. Para testar o online neste PC: `testar-online.bat` abre o servidor e dois jogos, cada um com uma conta só de teste (a da internet fica intacta).
 
 | Pasta | O que tem |
 |---|---|
@@ -15,6 +15,6 @@ Para jogar no PC: `jogar-godot.bat`, na pasta de cima. Para testar o online nest
 | `scripts/principal.gd` | Junta tudo e recebe os comandos |
 | `dados/acessorios.json` | Peças e seus efeitos em %. Este é escrito à mão; os desenhos ficam em `ferramentas/armas.mjs` |
 | `dados/` (o resto), `texturas/`, `modelos/`, `sons/` | Gerados por `node ferramentas/exportar.mjs`. Não edite à mão |
-| `testes/` | Regras: `paridade` e `bots` (iguais às do web), `simular` (partidas inteiras), `percepcao` (o bot enxerga?), `equilibrio` (uma build ganha demais?). Telas: `controles`, `rodadas`, `arsenal`, `fotos`, `fotos_arsenal`, `fotos_partida`, `fotos_online`. Peso: `perfil`, `custo`, `travadas`. Online: `node online/testes/regras.mjs` (contas, salas, trapaça) e `node online/testes/godot.mjs` (dois jogos com atraso, queda e volta). O começo de cada arquivo diz como rodar |
+| `testes/` | Regras: `paridade` e `bots` (iguais às do web), `simular` (partidas inteiras), `percepcao` (o bot enxerga?), `equilibrio` (uma build ganha demais?). Telas: `controles`, `rodadas`, `arsenal`, `fotos`, `fotos_arsenal`, `fotos_partida`, `fotos_online`. Peso: `perfil`, `custo`, `travadas`. Online: `node online/testes/regras.mjs` (contas, salas, trapaça) e `node online/testes/godot.mjs` (dois jogos com atraso, queda e volta; com `BRECHA_SERVIDOR=wss://...`, partidas inteiras no servidor da internet). O começo de cada arquivo diz como rodar |
 
-Etapas: 1 treino na Casa (pronta), 2 bots e rodadas (pronta), 3 Arsenal com acessórios (pronta), 4 online e contas (pronta neste PC; vai para o Render, com as contas no MongoDB), 5 APK.
+Etapas: 1 treino na Casa (pronta), 2 bots e rodadas (pronta), 3 Arsenal com acessórios (pronta), 4 online e contas (no Render, serviço `brecha-online`, com as contas no MongoDB), 5 APK.
