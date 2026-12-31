@@ -1,0 +1,34 @@
+{
+ "encaixes": [["mira", "Mira"], ["cano", "Cano"], ["boca", "Boca"], ["pente", "Pente"], ["punho", "Empunhadura"]],
+ "pecas": {
+  "mira": {
+   "ferro": { "nome":"Mira aberta", "armas":["rifle", "smg"], "efeitos":{ "pontaria":20, "zoom":-15 } },
+   "holo": { "nome":"Holográfica", "armas":["rifle", "smg", "shotgun"], "efeitos":{ "coice":-12, "pontaria":-15 }, "shotgun":{ "firme":-15, "pontaria":-15 } },
+   "luneta2": { "nome":"Luneta 2x", "armas":["rifle", "smg", "shotgun"], "efeitos":{ "zoom":25, "pontaria":-20 } },
+   "curta": { "nome":"Luneta curta", "armas":["sniper"], "efeitos":{ "pontaria":20, "zoom":-20 } },
+   "longa": { "nome":"Luneta longa", "armas":["sniper"], "efeitos":{ "zoom":20, "pontaria":-15 } }
+  },
+  "cano": {
+   "longo": { "nome":"Cano longo", "armas":["rifle", "smg", "shotgun"], "efeitos":{ "alcance":20, "solto":20 } },
+   "curto": { "nome":"Cano curto", "armas":["rifle", "smg", "shotgun", "sniper"], "efeitos":{ "pontaria":20, "alcance":-20 }, "sniper":{ "pontaria":20, "cadencia":-12 } },
+   "pesado": { "nome":"Cano pesado", "armas":["rifle", "smg", "shotgun", "sniper"], "efeitos":{ "coice":-20, "andar":-10 }, "shotgun":{ "cadencia":12, "andar":-10 }, "sniper":{ "cadencia":12, "andar":-10 } }
+  },
+  "boca": {
+   "compensador": { "nome":"Compensador", "armas":["rifle", "smg"], "efeitos":{ "coice":-20, "solto":15 } },
+   "silenciador": { "nome":"Silenciador", "armas":["rifle", "smg", "shotgun", "sniper"], "abafa":true, "efeitos":{ "barulho":-40, "alcance":-20 }, "sniper":{ "barulho":-40, "cadencia":-12 } },
+   "quebra": { "nome":"Quebra-chamas", "armas":["rifle", "smg"], "efeitos":{ "solto":-20, "coice":15 } },
+   "choke": { "nome":"Afunilador", "armas":["shotgun"], "efeitos":{ "firme":-20, "solto":20 } },
+   "freio": { "nome":"Freio de boca", "armas":["sniper"], "efeitos":{ "cadencia":15, "barulho":30 } }
+  },
+  "pente": {
+   "estendido": { "nome":"Estendido", "armas":["rifle", "smg", "shotgun", "sniper"], "efeitos":{ "pente":25, "recarga":20 } },
+   "rapido": { "nome":"Troca rápida", "armas":["rifle", "smg", "shotgun", "sniper"], "efeitos":{ "recarga":-20, "pente":-20 } }
+  },
+  "punho": {
+   "vertical": { "nome":"Vertical", "armas":["rifle", "smg", "shotgun"], "efeitos":{ "coice":-15, "pontaria":-15 }, "shotgun":{ "cadencia":10, "pontaria":-15 } },
+   "inclinada": { "nome":"Inclinada", "armas":["rifle", "smg", "shotgun", "sniper"], "efeitos":{ "pontaria":20, "coice":15 }, "shotgun":{ "pontaria":20, "recarga":15 }, "sniper":{ "pontaria":20, "recarga":20 } },
+   "batente": { "nome":"Batente", "armas":["rifle", "smg", "shotgun"], "efeitos":{ "solto":-20, "recarga":15 } },
+   "bipe": { "nome":"Bipé", "armas":["sniper"], "efeitos":{ "recarga":-20, "pontaria":-20 } }
+  }
+ }
+}
