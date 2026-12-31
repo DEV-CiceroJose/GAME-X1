@@ -1,0 +1,15 @@
+{
+  "name": "brecha-online",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.24"
+  },
+  "scripts": {
+    "start": "node servidor.js"
+  },
+  "dependencies": {
+    "mongodb": "8.0.0",
+    "ws": "8.23.4"
+  }
+}

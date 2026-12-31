@@ -1,4 +1,4 @@
-// Onde as contas ficam: arquivo neste PC ou banco Postgres do Neon. Os dois têm ler(id) e gravar(lista).
+// Onde as contas ficam: arquivo neste PC ou banco MongoDB (Atlas). Os dois têm ler(id) e gravar(lista).
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -8,13 +8,13 @@ export class Arquivo {
   async gravar(lista) { for (const c of lista) this.mapa.set(c.id, c); if (!this.arquivo) return; mkdirSync(dirname(this.arquivo), { recursive:true }); writeFileSync(this.arquivo+'.novo', JSON.stringify([...this.mapa.values()])); renameSync(this.arquivo+'.novo', this.arquivo); }
 }
 
-export class Neon { // SQL por HTTPS, o mesmo caminho do driver oficial @neondatabase/serverless; dispensa instalar pacote
-  constructor(url, onde) { const u = new URL(url); this.url = url; this.onde = onde || `https://${u.hostname.replace(/^[^.]+\./, 'api.')}/sql`; }
-  async sql(query, params = []) {
-    const r = await fetch(this.onde, { method:'POST', headers:{ 'Content-Type':'application/json', 'Neon-Connection-String':this.url }, body:JSON.stringify({ query, params }), signal:AbortSignal.timeout(15000) });
-    const m = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`banco respondeu ${r.status}: ${m.message || ''}`); return m.rows;
+export class Mongo {
+  constructor(url, colecao = null) { this.url = url; this.contas = colecao; } // colecao: só nos testes
+  async preparar() {
+    const { MongoClient } = await import('mongodb'); this.cliente = new MongoClient(this.url, { serverSelectionTimeoutMS:8000, maxPoolSize:5 });
+    await this.cliente.connect(); this.contas = this.cliente.db('brecha').collection('contas'); await this.contas.findOne({ _id:'' }); // falha já na abertura se a senha ou a liberação de acesso estiver errada
   }
-  preparar() { return this.sql('create table if not exists contas (id uuid primary key, dados jsonb not null, mudou timestamptz not null default now())'); }
-  async ler(id) { if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return null; const [l] = await this.sql('select dados from contas where id = $1', [id]); return l ? (typeof l.dados === 'string' ? JSON.parse(l.dados) : l.dados) : null; }
-  gravar(lista) { return this.sql("insert into contas (id, dados) select (c->>'id')::uuid, c from jsonb_array_elements($1::jsonb) c on conflict (id) do update set dados = excluded.dados, mudou = now()", [JSON.stringify(lista)]); }
+  async ler(id) { const c = await this.contas.findOne({ _id:String(id) }); if (!c) return null; const { _id, ...d } = c; return d; }
+  gravar(lista) { return this.contas.bulkWrite(lista.map(c => ({ replaceOne:{ filter:{ _id:c.id }, replacement:{ ...c, pecas:[...c.pecas] }, upsert:true } })), { ordered:false }); }
+  fechar() { return this.cliente?.close(); }
 }

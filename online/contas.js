@@ -19,7 +19,7 @@ const resumo = c => createHash('sha256').update(c).digest();
 export class Contas {
   constructor(guarda) { this.guarda = guarda; this.mapa = new Map(); this.sujas = new Set(); this.lendo = new Map(); this.fila = Promise.resolve(); this.relogio = setInterval(() => this.gravar(), 3000); this.relogio.unref(); }
   gravar() { return this.fila = this.fila.then(async () => { const l = [...this.sujas]; if (!l.length) return; this.sujas.clear(); try { await this.guarda.gravar(l); } catch (e) { l.forEach(c => this.sujas.add(c)); console.error('não gravei as contas, tento de novo:', e.message); } }); } // uma gravação por vez
-  async fechar() { clearInterval(this.relogio); await this.gravar(); }
+  async fechar() { clearInterval(this.relogio); await this.gravar(); await this.guarda.fechar?.(); }
   criar(nome) { const chave = randomBytes(24).toString('hex'), c = { id:randomUUID(), chave:resumo(chave).toString('hex'), nome:limparNome(nome), xp:0, pecas:[], partidas:0, vitorias:0, desde:Date.now() }; this.mapa.set(c.id, c); this.sujas.add(c); return [c, chave]; }
   async abrir(id, chave) { // null: conta desconhecida ou chave errada. Banco fora do ar dá erro, para ninguém perder a conta achando que ela não existe
     if (typeof id !== 'string' || typeof chave !== 'string' || !id || id.length > 64) return null;
