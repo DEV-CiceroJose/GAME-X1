@@ -57,6 +57,10 @@ func _ready() -> void:
 	q.relogio = 80
 	jogo.modo = "pausa"
 	await _foto("b_pausa", "pausa")
+	for t in [false, true]:
+		m.toque = t
+		await _foto("d_ajustes"+("_toque" if t else ""), "ajustes")
+		await _foto("e_controles"+("_toque" if t else ""), "controles")
 	# os outros com as peças na mão
 	m.mostrar("")
 	jogo.hud.visible = true
@@ -84,10 +88,11 @@ func _foto(nome: String, pagina: String) -> void:
 		m.mostrar(pagina)
 	await _s(0.45)
 	if pagina:
-		var cheio := m._coluna.get_combined_minimum_size()
-		if cheio.y > m._rolagem.size.y+0.5 or cheio.x > m._rolagem.size.x+0.5:
-			erros += 1
-			print("FALHOU  não cabe: %s (%s de %s)" % [nome, cheio, m._rolagem.size])
+		for q in [[m._coluna, m._rolagem], [m._lado, m._rolagem_lado]]:
+			var cheio: Vector2 = q[0].get_combined_minimum_size()
+			if cheio.y > q[1].size.y+0.5 or cheio.x > q[1].size.x+0.5:
+				erros += 1
+				print("FALHOU  não cabe: %s (%s de %s)" % [nome, cheio, q[1].size])
 	if pasta:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(pasta+"/"+nome+".png")

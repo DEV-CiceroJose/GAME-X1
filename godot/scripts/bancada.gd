@@ -36,7 +36,7 @@ var _barras := Control.new()
 var _titulo := Estilo.texto("", 24, Estilo.CREME, Estilo.titulo)
 var _cartas := HBoxContainer.new()
 var _fichas := Estilo.texto("", 22, Estilo.AMARELO, Estilo.forte)
-var _libera := Estilo.botao("Liberar", func(): liberar.emit(), true)
+var _libera := Estilo.botao("Liberar", func(): liberar.emit(), true, "cadeado")
 var _puxando := false
 var _solta := 0.0 # segundos desde que a pessoa largou a arma
 var _giro := Vector2(0.5, 0.12)
@@ -79,8 +79,8 @@ func _ready() -> void:
 	_fichas.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_fichas)
 	_libera.name = "liberar"
-	_libera.custom_minimum_size.y = 46
-	_libera.add_theme_font_size_override("font_size", 22)
+	_libera.custom_minimum_size.y = 60
+	_libera.add_theme_font_size_override("font_size", 24)
 	add_child(_libera)
 	resized.connect(_ajeitar)
 
@@ -96,8 +96,10 @@ func _ajeitar() -> void:
 	_barras.size = Vector2(size.x, 150)
 	_quadro.position = Vector2.ZERO
 	_quadro.size = Vector2(size.x, y-206)
-	_libera.position = Vector2(size.x-262, 12) # canto livre: não cobre a arma
-	_libera.size = Vector2(250, 46)
+	_libera.position = Vector2(size.x-302, 12) # canto livre: não cobre a arma
+	_libera.size = Vector2(290, 60)
+	if _modelo: # a maior arma também cabe, até em tela mais quadrada
+		_cam.position = _pivo.position+Vector3(0, 0, maxf(1.15, (0.36-_modelo.boca)*1.35)*maxf(1, 1.9*_quadro.size.y/_quadro.size.x))
 
 func abrir(a: String, b: Dictionary, e: String, minhas: Array, vendo: String, recado: String, pode: bool) -> void:
 	livres = minhas
@@ -122,7 +124,6 @@ func abrir(a: String, b: Dictionary, e: String, minhas: Array, vendo: String, re
 		_pivo.add_child(_modelo)
 	_modelo.vestir(build)
 	_modelo.position = Vector3(0, 0.02, -(_modelo.boca+0.36)/2) # gira em volta do meio
-	_cam.position = _pivo.position+Vector3(0, 0, maxf(1.15, (0.36-_modelo.boca)*1.35)) # a maior arma também cabe
 	var nome := ""
 	for x in Acessorios.encaixes:
 		if x[0] == encaixe:
@@ -148,22 +149,29 @@ func _carta(peca: String) -> Button:
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 12)
 	v.mouse_filter = MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 2)
 	b.add_child(v)
 	var cor := Estilo.TINTA if on else Estilo.CREME
-	v.add_child(Estilo.texto(Acessorios.pecas[encaixe][peca].nome if peca else "De fábrica", 23, cor, Estilo.titulo))
+	v.add_child(Estilo.texto(Acessorios.pecas[encaixe][peca].nome if peca else "De fábrica", 25, cor, Estilo.titulo))
 	if peca:
 		var f := Acessorios.efeitos(encaixe, peca, arma)
 		for k in f:
 			var bom := Acessorios.bom(k, f[k])
 			v.add_child(Estilo.texto(Acessorios.frase(k, f[k]), 20, (BOM_CLARO if bom else RUIM_CLARO) if on else (BOM if bom else RUIM), Estilo.forte))
 	else:
-		v.add_child(Estilo.texto("Sem vantagem nem desvantagem", 20, cor))
+		v.add_child(Estilo.texto("Sem vantagem nem desvantagem", 21, cor))
 	if presa:
-		v.add_child(Estilo.texto("Bloqueada", 20, Estilo.TINTA if on else Estilo.AMARELO, Estilo.forte))
+		var l := HBoxContainer.new()
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		l.add_child(Estilo.figura("cadeado", Vector2(22, 22), Estilo.TINTA if on else Estilo.AMARELO))
+		var t := Estilo.texto("Bloqueada", 21, Estilo.TINTA if on else Estilo.AMARELO, Estilo.forte)
+		t.size_flags_horizontal = SIZE_EXPAND_FILL
+		t.mouse_filter = MOUSE_FILTER_IGNORE
+		l.add_child(t)
+		v.add_child(l)
 		if not on:
 			b.modulate.a = 0.72
-	for l: Label in v.get_children():
+	for l: Control in v.get_children():
 		l.mouse_filter = MOUSE_FILTER_IGNORE
 	return b
 

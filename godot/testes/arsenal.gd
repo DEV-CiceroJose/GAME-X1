@@ -122,7 +122,7 @@ func _clica(nome: String) -> void:
 
 func _texto(texto: String) -> void:
 	for b: Button in jogo.menu.find_children("*", "Button", true, false):
-		if b.text == texto:
+		if b.text == texto or b.name == texto:
 			await _aperta(b, texto)
 			return
 	_ok("botão \"%s\" existe" % texto, false)

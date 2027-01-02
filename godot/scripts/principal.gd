@@ -2,7 +2,7 @@ extends Node
 ## Junta tudo: comandos, partida, cena, sons e telas.
 
 var arquivo := "user://ajustes.cfg"
-var cfg := { "sens":1.0, "fov":80.0, "vol":0.6, "leve":OS.has_feature("mobile"), "fps":true, "primaria":"rifle", "jogo":1, "sala_tam":1, "mapa":"casa", "dificuldade":"normal", "builds":{} } # jogo: quantos por time; 0 é o treino
+var cfg := { "sens":1.0, "fov":80.0, "vol":0.6, "leve":OS.has_feature("mobile"), "fps":true, "toque_tam":1.0, "toque_fundo":0.5, "primaria":"rifle", "jogo":1, "sala_tam":1, "mapa":"casa", "dificuldade":"normal", "builds":{} } # jogo: quantos por time; 0 é o treino
 var p: Partida
 var online: Replica = null ## a partida online em curso
 var rede := Rede.new()
@@ -52,9 +52,9 @@ func _ready() -> void:
 	cfg.jogo = clampi(cfg.jogo, 0, 2)
 	cfg.sala_tam = clampi(cfg.sala_tam, 1, 2)
 	cfg.builds = Acessorios.limpar({} if teste else cfg.builds) # testes usam as armas de fábrica
-	if teste and not tem_servidor:
-		rede.set_process(false)
 	add_child(rede)
+	if teste and not tem_servidor: # só depois de entrar na cena: antes disso o Godot religa
+		rede.set_process(false)
 	cfg.builds = Acessorios.so_liberadas(cfg.builds, rede.conta.pecas)
 	rede.builds = cfg.builds
 	rede.mudou.connect(_rede_mudou)
@@ -80,10 +80,13 @@ func _ready() -> void:
 	hud.acao.connect(_acao)
 	hud.olhar.connect(func(d): _girar(d, 0.0034*_grude()))
 	hud.tocando = OS.has_feature("mobile")
+	menu.toque = hud.tocando
 	menu.visible = false
 	vis.fov = cfg.fov
 	som.volume = cfg.vol
 	hud.mostra_fps = cfg.fps
+	hud.tam = clampf(cfg.toque_tam, 0.8, 1.25)
+	hud.forca = clampf(cfg.toque_fundo, 0.1, 0.9)
 	vis.graficos(cfg.leve)
 	await _preparar()
 	_ir_menu()
@@ -149,6 +152,10 @@ func _mudou(k: String) -> void:
 			som.volume = cfg.vol
 		"fps":
 			hud.mostra_fps = cfg.fps
+		"toque_tam":
+			hud.tam = cfg.toque_tam
+		"toque_fundo":
+			hud.forca = cfg.toque_fundo
 		"leve":
 			vis.graficos(cfg.leve)
 			_aquecer()
@@ -273,6 +280,7 @@ func _pausar() -> void:
 		return
 	modo = "pausa"
 	hud.soltar()
+	menu.toque = hud.tocando
 	menu.mostrar("pausa")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

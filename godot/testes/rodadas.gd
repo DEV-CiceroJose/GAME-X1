@@ -97,7 +97,7 @@ func _ok(nome: String, certo: bool) -> void:
 
 func _clica(texto: String) -> void:
 	for b: Button in jogo.menu.find_children("*", "Button", true, false):
-		if b.text == texto and b.is_visible_in_tree():
+		if (b.text == texto or b.name == texto) and b.is_visible_in_tree():
 			b.pressed.emit()
 			await _s(0.1)
 			return
